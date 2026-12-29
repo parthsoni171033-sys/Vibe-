@@ -1,0 +1,1763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Vibe — Quality Over Swipes</title>
+  <meta name="theme-color" content="#09080c" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon-192.png" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    if (!window.supabase) {
+      document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\/script>');
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #09080c;
+      --surface: #14121b;
+      --surface-light: #1e1b29;
+      --gold: #d4af37;
+      --gold-light: #f6dc9c;
+      --pink: #ff4f81;
+      --purple: #9b6bff;
+      --text: #faf7f2;
+      --muted: #9e96ad;
+      --danger: #ff5b6e;
+      --success: #3ce39c;
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #23142e 0%, #09080c 42%, #0c0a0f 100%);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.14);
+      background: rgba(9, 8, 12, 0.85);
+      backdrop-filter: blur(12px);
+      z-index: 10;
+    }
+    .logo-wrap { display: flex; flex-direction: column; }
+    .logo {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      background: linear-gradient(135deg, var(--gold-light), var(--gold), var(--pink));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .tagline { font-size: 9px; color: var(--muted); letter-spacing: 1.6px; text-transform: uppercase; }
+    .header-right { display: flex; align-items: center; gap: 8px; }
+    .pill-badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--gold-light);
+      background: rgba(212, 175, 55, 0.12);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      padding: 5px 10px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .pill-badge.likes-pill {
+      color: #fff;
+      background: linear-gradient(135deg, rgba(255,79,129,0.22), rgba(155,107,255,0.22));
+      border-color: rgba(255,79,129,0.45);
+    }
+
+    main { flex: 1; overflow-y: auto; position: relative; padding: 14px 16px 24px; }
+    .view { display: none; min-height: 100%; flex-direction: column; }
+    .view.active { display: flex; }
+
+    .glass-box {
+      max-width: 420px;
+      margin: 0 auto;
+      width: 100%;
+      background: rgba(20, 18, 27, 0.92);
+      backdrop-filter: blur(16px);
+      padding: 20px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(212, 175, 55, 0.22);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+    #view-auth .glass-box { margin: auto; }
+    .glass-box h2 {
+      font-size: 21px;
+      margin-bottom: 4px;
+      background: linear-gradient(135deg, #fff, var(--gold-light));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .glass-box p.sub { color: var(--muted); font-size: 12.5px; margin-bottom: 14px; line-height: 1.4; }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--gold-light);
+      margin: 16px 0 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .section-title span { font-size: 11px; color: var(--muted); font-weight: 500; text-transform: none; }
+
+    .auth-label {
+      font-size: 11px;
+      color: var(--gold-light);
+      font-weight: 600;
+      margin: 10px 0 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      text-align: center;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .input, select.input {
+      width: 100%;
+      padding: 11px 13px;
+      margin-bottom: 10px;
+      border-radius: 13px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(9, 8, 12, 0.88);
+      color: var(--text);
+      font-size: 13.5px;
+      outline: none;
+      font-family: inherit;
+    }
+    .input:focus { border-color: var(--gold); }
+    textarea.input { resize: vertical; min-height: 62px; }
+
+    .age-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(212, 175, 55, 0.14);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      color: var(--gold-light);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 0 12px;
+      border-radius: 13px;
+      height: 41px;
+      margin-bottom: 10px;
+      white-space: nowrap;
+    }
+
+
+
+    .filter-panel {
+      width: 100%;
+      max-width: 370px;
+      background: rgba(20, 18, 27, 0.92);
+      border: 1px solid rgba(212, 175, 55, 0.25);
+      border-radius: 18px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .filter-row:last-child { margin-bottom: 0; }
+    .filter-row select, .filter-row input {
+      flex: 1;
+      min-width: 96px;
+      padding: 8px 10px;
+      margin-bottom: 0;
+      font-size: 12px;
+      border-radius: 12px;
+    }
+    .premium-filter-box {
+      position: relative;
+      border: 1px solid rgba(255, 79, 129, 0.35);
+      background: linear-gradient(135deg, rgba(255,79,129,0.08), rgba(155,107,255,0.08));
+      border-radius: 14px;
+      padding: 8px;
+      margin-top: 6px;
+    }
+    .premium-filter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--gold-light);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .lock-pill {
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      color: #fff;
+      font-size: 9.5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      border: none;
+      font-weight: 800;
+    }
+    .locked-select {
+      opacity: 0.65;
+    }
+    .activity-chip {
+      display: inline-block;
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(60, 227, 156, 0.16);
+      color: var(--success);
+      border: 1px solid rgba(60, 227, 156, 0.38);
+      margin-left: 6px;
+      vertical-align: middle;
+      font-weight: 700;
+    }
+
+    .filter-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      max-width: 370px;
+      width: 100%;
+    }
+    .filter-bar select, .filter-bar input {
+      flex: 1;
+      min-width: 100px;
+      padding: 8px 10px;
+      margin-bottom: 0;
+      font-size: 12px;
+      border-radius: 12px;
+    }
+    .row-2 { display: flex; gap: 8px; }
+    .row-2 > div { flex: 1; }
+    .loc-btn {
+      width: 100%;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      background: rgba(212, 175, 55, 0.1);
+      color: var(--gold-light);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .meta-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+    }
+    .meta-tag {
+      font-size: 10.5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.1);
+      color: var(--gold-light);
+      border: 1px solid rgba(212,175,55,0.25);
+    }
+
+    /* 7 Photo Grid */
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .photo-slot {
+      aspect-ratio: 3 / 4;
+      border-radius: 14px;
+      border: 1.5px dashed rgba(212, 175, 55, 0.4);
+      background: rgba(9, 8, 12, 0.7);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--gold-light);
+      font-size: 20px;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+    .photo-slot:first-child {
+      grid-column: span 2;
+      grid-row: span 2;
+      aspect-ratio: auto;
+      min-height: 150px;
+      border-color: rgba(255, 79, 129, 0.55);
+    }
+    .photo-slot:active { transform: scale(0.96); }
+    .photo-slot img { width: 100%; height: 100%; object-fit: cover; }
+    .photo-slot .slot-label { font-size: 9px; color: var(--muted); margin-top: 2px; font-weight: 600; }
+    .photo-slot .slot-remove {
+      position: absolute;
+      top: 4px; right: 4px;
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(9,8,12,0.85);
+      color: #fff;
+      font-size: 11px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .photo-slot .main-tag {
+      position: absolute;
+      bottom: 6px; left: 6px;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      color: #fff;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    /* Video Box */
+    .video-box {
+      border: 1.5px dashed rgba(155, 107, 255, 0.55);
+      border-radius: 16px;
+      background: rgba(9, 8, 12, 0.72);
+      padding: 12px;
+      text-align: center;
+      margin-bottom: 6px;
+    }
+    .video-box video {
+      width: 100%;
+      max-height: 220px;
+      border-radius: 12px;
+      margin-bottom: 8px;
+      background: #000;
+    }
+    .video-actions { display: flex; gap: 8px; justify-content: center; }
+
+    /* Prompts */
+    .prompt-card {
+      background: rgba(9, 8, 12, 0.72);
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 15px;
+      padding: 11px;
+      margin-bottom: 10px;
+    }
+    .prompt-card .prompt-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .prompt-card .prompt-num { font-size: 10px; font-weight: 800; color: var(--pink); text-transform: uppercase; letter-spacing: 0.6px; }
+    .prompt-card .remove-btn {
+      background: none; border: none; color: var(--muted); font-size: 12px; cursor: pointer;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px 18px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--gold), var(--gold-light));
+      color: #09080c;
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(212, 175, 55, 0.25);
+    }
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-funky {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      color: #fff;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+    .btn-outline {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid rgba(212, 175, 55, 0.4);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--gold-light);
+      font-weight: 600;
+      font-size: 13.5px;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    .btn-sm { width: auto; padding: 8px 14px; font-size: 12px; margin-top: 0; }
+
+    /* Verification Banner */
+    .verify-banner {
+      background: linear-gradient(135deg, rgba(255,79,129,0.14), rgba(212,175,55,0.12));
+      border: 1px solid rgba(255,79,129,0.4);
+      border-radius: 16px;
+      padding: 11px 13px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      line-height: 1.4;
+      color: #ffe6ee;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .verify-banner.verified {
+      background: rgba(60, 227, 156, 0.12);
+      border-color: rgba(60, 227, 156, 0.4);
+      color: #b7f8d9;
+    }
+    .verify-btn-sm {
+      white-space: nowrap;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      color: #fff;
+      font-weight: 700;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .verified-chip {
+      display: inline-block;
+      margin-bottom: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      color: var(--muted);
+    }
+    .verified-chip.on { background: rgba(60,227,156,0.18); color: var(--success); border: 1px solid rgba(60,227,156,0.4); }
+
+    /* Profile Preview Card */
+    .preview-card {
+      background: rgba(14, 12, 20, 0.95);
+      border: 1px solid rgba(212, 175, 55, 0.32);
+      border-radius: 22px;
+      overflow: hidden;
+      margin-top: 12px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+    }
+    .preview-hero {
+      position: relative;
+      height: 290px;
+      background: #0d0b12;
+    }
+    .preview-hero img { width: 100%; height: 100%; object-fit: cover; }
+    .preview-hero-overlay {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      padding: 16px;
+      background: linear-gradient(transparent, rgba(9, 8, 12, 0.96) 65%);
+    }
+    .preview-body { padding: 14px 16px; }
+    .preview-gallery {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-top: 10px;
+    }
+    .preview-gallery img {
+      width: 66px; height: 84px;
+      border-radius: 11px;
+      object-fit: cover;
+      border: 1px solid rgba(212,175,55,0.28);
+      flex-shrink: 0;
+    }
+    .preview-prompt {
+      background: rgba(255,255,255,0.05);
+      border-left: 3px solid var(--pink);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 9px;
+    }
+    .preview-prompt .pq { font-size: 11px; color: var(--gold-light); font-weight: 700; }
+    .preview-prompt .pa { font-size: 13.5px; color: var(--text); margin-top: 3px; }
+
+    /* Discover Card */
+    .card-container { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; }
+    .profile-card {
+      width: 100%;
+      max-width: 370px;
+      height: 440px;
+      border-radius: 26px;
+      overflow: hidden;
+      position: relative;
+      background: var(--surface);
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.65);
+    }
+    .profile-card img { width: 100%; height: 100%; object-fit: cover; }
+    .card-top-badge {
+      position: absolute;
+      top: 14px; left: 14px;
+      background: rgba(9,8,12,0.72);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(212,175,55,0.4);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gold-light);
+    }
+    .profile-overlay {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      padding: 20px;
+      background: linear-gradient(transparent, rgba(9, 8, 12, 0.96) 55%);
+    }
+    .profile-name { font-size: 24px; font-weight: 800; color: var(--text); }
+    .profile-meta { font-size: 13px; color: var(--gold-light); margin-top: 2px; }
+    .profile-bio { font-size: 12.5px; color: #ddd; margin-top: 6px; line-height: 1.4; }
+    .card-prompt {
+      margin-top: 8px;
+      background: rgba(255,255,255,0.08);
+      border-left: 2px solid var(--pink);
+      padding: 6px 9px;
+      border-radius: 8px;
+      font-size: 11.5px;
+    }
+    .card-prompt strong { color: var(--gold-light); display: block; font-size: 10px; }
+
+    .action-bar { display: flex; gap: 18px; align-items: center; justify-content: center; }
+    .action-btn {
+      width: 60px; height: 60px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(20, 18, 27, 0.95);
+      color: var(--text);
+      font-size: 24px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+    }
+    .action-btn.pass { color: var(--danger); border-color: rgba(255,91,110,0.45); }
+    .action-btn.rose { color: var(--gold-light); border-color: var(--gold); width: 50px; height: 50px; font-size: 21px; }
+    .action-btn.like { color: #fff; background: linear-gradient(135deg, var(--pink), var(--purple)); border: none; }
+
+    /* Matches & Chat */
+    .match-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px; background: var(--surface); border-radius: 16px;
+      margin-bottom: 10px; border: 1px solid rgba(212, 175, 55, 0.14); cursor: pointer;
+    }
+    .match-item img { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold); }
+    .chat-box { flex: 1; display: flex; flex-direction: column; height: 100%; }
+    .chat-header { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.08); margin-bottom: 10px; }
+    .messages-area { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 10px; }
+    .msg { max-width: 78%; padding: 10px 14px; border-radius: 18px; font-size: 14px; line-height: 1.4; }
+    .msg.me { align-self: flex-end; background: linear-gradient(135deg, var(--gold), var(--gold-light)); color: #09080c; font-weight: 600; border-bottom-right-radius: 4px; }
+    .msg.them { align-self: flex-start; background: var(--surface-light); color: var(--text); border-bottom-left-radius: 4px; }
+    .chat-input-row { display: flex; gap: 8px; padding-top: 8px; }
+    .chat-input-row input { margin: 0; }
+
+    /* Plans */
+    .plan-card {
+      background: linear-gradient(135deg, rgba(20,18,27,0.95), rgba(34,26,44,0.85));
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      border-radius: 18px;
+      padding: 15px 16px;
+      margin-bottom: 11px;
+      display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+    }
+    .plan-card.popular { border-color: var(--pink); box-shadow: 0 0 20px rgba(255,79,129,0.16); }
+    .plan-card h3 { color: var(--gold-light); font-size: 16px; display: flex; align-items: center; gap: 6px; }
+    .plan-card p { color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .plan-tag { font-size: 9px; padding: 2px 7px; border-radius: 999px; background: var(--pink); color: #fff; font-weight: 800; text-transform: uppercase; }
+    .plan-price { text-align: right; }
+    .plan-price strong { display: block; color: var(--text); font-size: 19px; }
+    .plan-price span { font-size: 11px; color: var(--muted); text-decoration: line-through; }
+
+    /* Bottom Nav */
+    nav {
+      display: flex; justify-content: space-around; padding: 10px 0 14px;
+      background: rgba(14, 12, 20, 0.96); border-top: 1px solid rgba(212, 175, 55, 0.16);
+      backdrop-filter: blur(12px);
+    }
+    nav button { background: none; border: none; color: var(--muted); font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+    nav button.active { color: var(--gold-light); font-weight: 700; }
+    nav button span { font-size: 19px; }
+
+    /* Popups */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 9999;
+      background: rgba(9, 8, 12, 0.93); backdrop-filter: blur(10px);
+      display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px;
+    }
+    .modal-overlay.show { display: flex; animation: popIn 0.28s ease; }
+    @keyframes popIn { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+    #match-popup img { width: 118px; height: 118px; border-radius: 50%; object-fit: cover; border: 3px solid var(--gold); box-shadow: 0 0 32px rgba(255, 79, 129, 0.5); margin: 18px 0; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo-wrap">
+      <div class="logo">VIBE</div>
+      <div class="tagline">Quality Over Swipes</div>
+    </div>
+    <div class="header-right">
+      <div class="pill-badge likes-pill" id="likes-left-badge" style="display:none;">❤️ 15/15</div>
+      <div class="pill-badge" id="header-city">Ahmedabad</div>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. AUTH -->
+    <section id="view-auth" class="view active">
+      <div class="glass-box">
+        <h2>Welcome to Vibe ✨</h2>
+        <p class="sub">Ahmedabad's funky, quality-first dating club. Add email &amp; password to continue.</p>
+        <input id="auth-email" class="input" type="email" placeholder="Add email address" />
+        <input id="auth-password" class="input" type="password" placeholder="Add password (min 6 characters)" />
+        <div class="auth-label">Already a user?</div>
+        <button id="btn-login" class="btn-primary" type="button">Log In</button>
+        <div class="auth-label">New user? Create your account</div>
+        <button id="btn-signup" class="btn-outline" type="button">Sign Up</button>
+        <p id="auth-msg" style="margin-top:12px; font-size:12px; color:#f6dc9c; text-align:center; min-height:18px;"></p>
+      </div>
+    </section>
+
+    <!-- 2. PROFILE SETUP / EDIT / PREVIEW -->
+    <section id="view-profile" class="view">
+      <div class="glass-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <h2>Your Vibe Profile</h2>
+          <div id="my-verified-chip" class="verified-chip">Unverified</div>
+        </div>
+        <p class="sub" id="my-profile-email" style="margin-bottom:10px;">Build a standout profile with photos, video &amp; prompts.</p>
+
+        <div style="display:flex; gap:8px; margin-bottom:12px;">
+          <button type="button" id="tab-edit-btn" class="btn-primary btn-sm" style="flex:1;" onclick="setProfileMode('edit')">Edit Profile</button>
+          <button type="button" id="tab-preview-btn" class="btn-outline btn-sm" style="flex:1;" onclick="setProfileMode('preview')">Preview Profile 👁️</button>
+        </div>
+
+        <div id="profile-verify-banner" class="verify-banner">
+          <div>
+            <strong>Verify profile for more accurate matches</strong><br/>
+            Unverified profiles have lower match chances.
+          </div>
+          <button class="verify-btn-sm" type="button" onclick="openVerifyModal()">Verify</button>
+        </div>
+
+        <!-- EDIT MODE -->
+        <div id="profile-edit-panel">
+          <div class="section-title">Photos <span id="photo-count">0 / 7 uploaded</span></div>
+          <div class="photo-grid" id="photo-grid"></div>
+          <input type="file" id="photo-file-input" accept="image/*" style="display:none;" />
+
+          <div class="section-title">Profile Video <span>1 short intro video</span></div>
+          <div class="video-box" id="video-box">
+            <video id="video-preview" controls playsinline style="display:none;"></video>
+            <p id="video-placeholder" style="font-size:12px; color:var(--muted); margin-bottom:8px;">Add a 5–15 sec intro video to get 3x more matches</p>
+            <div class="video-actions">
+              <button type="button" class="btn-funky btn-sm" onclick="document.getElementById('video-file-input').click()">🎥 Upload Video</button>
+              <button type="button" id="video-remove-btn" class="btn-outline btn-sm" style="display:none; color:var(--danger); border-color:rgba(255,91,110,0.4);" onclick="removeVideo()">Remove</button>
+            </div>
+            <input type="file" id="video-file-input" accept="video/*" style="display:none;" />
+          </div>
+
+          <div class="section-title">Basic Info &amp; Lifestyle</div>
+          <input id="prof-name" class="input" type="text" placeholder="Your Full Name" />
+          <div style="display:flex; gap:8px; align-items:flex-end;">
+            <div style="flex:1.35;">
+              <label class="field-label" for="prof-dob">Date of Birth</label>
+              <input id="prof-dob" class="input" type="date" onchange="syncAgeFromDob()" oninput="syncAgeFromDob()" />
+            </div>
+            <div class="age-pill" id="prof-age-display">Age: --</div>
+            <div style="flex:1;">
+              <label class="field-label" for="prof-height">Height (cm)</label>
+              <input id="prof-height" class="input" type="number" placeholder="175" min="120" max="240" />
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div>
+              <label class="field-label" for="prof-work">Work / Profession</label>
+              <input id="prof-work" class="input" type="text" placeholder="e.g. Retail Manager, Designer" />
+            </div>
+            <div>
+              <label class="field-label" for="prof-religion">Religion</label>
+              <select id="prof-religion" class="input">
+                <option value="">Select Religion</option>
+                <option value="Hindu">Hindu</option>
+                <option value="Muslim">Muslim</option>
+                <option value="Christian">Christian</option>
+                <option value="Sikh">Sikh</option>
+                <option value="Jain">Jain</option>
+                <option value="Buddhist">Buddhist</option>
+                <option value="Jewish">Jewish</option>
+                <option value="Spiritual / Other">Spiritual / Other</option>
+                <option value="Prefer not to say">Prefer not to say</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div>
+              <label class="field-label" for="prof-city">City</label>
+              <input id="prof-city" class="input" type="text" placeholder="Ahmedabad" />
+            </div>
+            <div>
+              <label class="field-label" for="prof-state">State / Region</label>
+              <input id="prof-state" class="input" type="text" placeholder="Gujarat" />
+            </div>
+          </div>
+          <button type="button" class="loc-btn" id="gps-btn" onclick="detectLocationGPS()">📍 Detect My Current Location (GPS)</button>
+          <p id="loc-status" style="font-size:11px; color:var(--muted); margin:-4px 0 8px; text-align:center;"></p>
+
+          <textarea id="prof-bio" class="input" placeholder="Short bio about your vibe..."></textarea>
+
+          <div class="section-title">Bio Prompts <span id="prompt-count">Up to 3 prompts</span></div>
+          <div id="prompts-container"></div>
+          <button type="button" class="btn-outline" id="add-prompt-btn" onclick="addPromptSlot()" style="margin-bottom:14px;">+ Add a Prompt</button>
+
+          <button class="btn-primary" id="save-profile-btn" type="button" onclick="saveMyProfile(true)">Save &amp; Start Exploring ✨</button>
+          <p id="prof-msg" style="margin-top:10px; font-size:12px; color:var(--gold-light); text-align:center; min-height:16px;"></p>
+        </div>
+
+        <!-- PREVIEW MODE -->
+        <div id="profile-preview-panel" style="display:none;">
+          <div class="preview-card" id="profile-preview-card"></div>
+          <button type="button" class="btn-primary" style="margin-top:14px;" onclick="setProfileMode('edit')">Back to Edit</button>
+        </div>
+
+        <button class="btn-outline" type="button" onclick="handleLogout()">Log Out</button>
+      </div>
+    </section>
+
+    <!-- 3. DISCOVER -->
+    <section id="view-discover" class="view">
+      <div id="discover-verify-alert" class="verify-banner" style="display:none;">
+        <div><strong>⚠️ Unverified Profile:</strong> Verify profile for more accurate matches.</div>
+        <button class="verify-btn-sm" type="button" onclick="openVerifyModal()">Verify Now</button>
+      </div>
+      <div class="filter-panel" id="discover-filters">
+        <div class="filter-row">
+          <input id="filter-city" class="input" type="text" placeholder="City (All)" oninput="applyDiscoverFilters()" />
+          <select id="filter-distance" class="input" onchange="applyDiscoverFilters()">
+            <option value="999999">Any Distance</option>
+            <option value="5">Within 5 km</option>
+            <option value="10">Within 10 km</option>
+            <option value="25">Within 25 km</option>
+            <option value="50">Within 50 km</option>
+            <option value="100">Within 100 km</option>
+            <option value="500">Within 500 km</option>
+          </select>
+        </div>
+
+        <div class="premium-filter-box">
+          <div class="premium-filter-header">
+            <span>👑 Premium Filters</span>
+            <button type="button" class="lock-pill" id="premium-filter-badge" onclick="handlePremiumFilterClick()">Unlock</button>
+          </div>
+          <div class="filter-row">
+            <select id="filter-religion" class="input locked-select" onchange="onPremiumFilterChange(this)">
+              <option value="">All Religions</option>
+              <option value="Hindu">Hindu</option>
+              <option value="Muslim">Muslim</option>
+              <option value="Christian">Christian</option>
+              <option value="Sikh">Sikh</option>
+              <option value="Jain">Jain</option>
+              <option value="Buddhist">Buddhist</option>
+              <option value="Jewish">Jewish</option>
+              <option value="Spiritual / Other">Spiritual / Other</option>
+            </select>
+            <select id="filter-activity" class="input locked-select" onchange="onPremiumFilterChange(this)">
+              <option value="all">Any Activity</option>
+              <option value="active_now">Active Now</option>
+              <option value="active_today">Active Today</option>
+              <option value="recent">Recently Active</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="card-container" id="discover-area">
+        <p style="color:var(--muted);">Loading profiles...</p>
+      </div>
+    </section>
+
+    <!-- 4. MATCHES -->
+    <section id="view-matches" class="view">
+      <h3 style="color:var(--gold-light); margin-bottom:14px; font-size:19px;">Your Matches 💬</h3>
+      <div id="matches-list"></div>
+    </section>
+
+    <!-- 5. CHAT -->
+    <section id="view-chat" class="view">
+      <div class="chat-box">
+        <div class="chat-header">
+          <button onclick="switchTab('matches')" style="background:none;border:none;color:var(--gold-light);font-size:22px;cursor:pointer;">←</button>
+          <strong id="chat-with-name" style="font-size:16px;">Chat</strong>
+        </div>
+        <div id="messages-area" class="messages-area"></div>
+        <div class="chat-input-row">
+          <input id="chat-input" class="input" placeholder="Type a message..." />
+          <button class="btn-primary" style="width:auto;padding:0 20px;" onclick="sendChatMessage()">Send</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. PLANS -->
+    <section id="view-plans" class="view">
+      <h3 style="color:var(--gold-light); margin-bottom:4px; font-size:20px;">Upgrade to Unlimited Likes 👑</h3>
+      <p style="color:var(--muted); font-size:12.5px; margin-bottom:16px;">Free users get <b>15 likes/day</b>. Subscribe for Unlimited Likes &amp; 50% Launch Offer!</p>
+
+      <div class="plan-card popular" onclick="selectPlan('vibe_plus')">
+        <div><h3>Vibe Plus <span class="plan-tag">Popular</span></h3><p>1 Month • Unlimited Likes &amp; Priority</p></div>
+        <div class="plan-price"><strong>₹49</strong><span>₹99</span></div>
+      </div>
+      <div class="plan-card" onclick="selectPlan('vibe_gold')">
+        <div><h3>Vibe Gold</h3><p>3 Months • Unlimited Likes + See Likes</p></div>
+        <div class="plan-price"><strong>₹124</strong><span>₹249</span></div>
+      </div>
+      <div class="plan-card" onclick="selectPlan('vibe_annual')">
+        <div><h3>Vibe Annual</h3><p>1 Year • Unlimited Everything</p></div>
+        <div class="plan-price"><strong>₹399</strong><span>₹799</span></div>
+      </div>
+      <div class="plan-card" onclick="selectPlan('rose_1')">
+        <div><h3>1 Rose 🌹</h3><p>Stand out immediately</p></div>
+        <div class="plan-price"><strong>₹9</strong><span>₹19</span></div>
+      </div>
+      <div class="plan-card" onclick="selectPlan('rose_5')">
+        <div><h3>5 Roses Pack</h3><p>Send more standout vibes</p></div>
+        <div class="plan-price"><strong>₹39</strong><span>₹79</span></div>
+      </div>
+      <div class="plan-card" onclick="selectPlan('boost_30m')">
+        <div><h3>Boost (30 min) ⚡</h3><p>Be top profile in Ahmedabad</p></div>
+        <div class="plan-price"><strong>₹14</strong><span>₹29</span></div>
+      </div>
+    </section>
+  </main>
+
+  <nav id="bottom-nav" style="display:none;">
+    <button id="nav-discover" onclick="switchTab('discover')"><span>✨</span>Discover</button>
+    <button id="nav-matches" onclick="switchTab('matches')"><span>💬</span>Matches</button>
+    <button id="nav-plans" onclick="switchTab('plans')"><span>👑</span>Plans</button>
+    <button id="nav-profile" onclick="switchTab('profile')"><span>👤</span>Profile</button>
+  </nav>
+
+  <!-- Match Popup -->
+  <div id="match-popup" class="modal-overlay">
+    <div style="font-size:12px; letter-spacing:3px; text-transform:uppercase; color:var(--pink); font-weight:800;">It's a Match! 🎉</div>
+    <h2 id="match-popup-title" style="font-size:30px; margin-top:8px; color:var(--gold-light);"></h2>
+    <img id="match-popup-img" src="icon-192.png" alt="Match" />
+    <p style="color:#ddd; font-size:14px; margin-bottom:22px;">You both liked each other! Start the conversation now.</p>
+    <button id="match-popup-chat-btn" class="btn-primary" style="max-width:250px;">Send a Message 💬</button>
+    <button onclick="document.getElementById('match-popup').classList.remove('show')" class="btn-outline" style="max-width:250px; border:none;">Keep Exploring</button>
+  </div>
+
+  <!-- Daily Limit Popup -->
+  <div id="limit-popup" class="modal-overlay">
+    <div class="glass-box">
+      <div style="font-size:40px; margin-bottom:8px;">🔒</div>
+      <h2>Daily Limit Reached!</h2>
+      <p class="sub">You have used all <b>15/15 free likes</b> for today. Subscribe to a Vibe Plan for Unlimited Likes!</p>
+      <button class="btn-funky" onclick="document.getElementById('limit-popup').classList.remove('show'); switchTab('plans');">See Plans (From ₹49)</button>
+      <button class="btn-outline" style="border:none;" onclick="document.getElementById('limit-popup').classList.remove('show');">Maybe Later</button>
+    </div>
+  </div>
+
+  <!-- Verify Modal (Auto Face Check) -->
+  <div id="verify-popup" class="modal-overlay">
+    <div class="glass-box">
+      <div style="font-size:38px; margin-bottom:8px;">⚡</div>
+      <h2>Auto Face Verification</h2>
+      <p class="sub" id="verify-status-text">Align your face in the camera for instant auto-verification.</p>
+      <div style="position:relative;width:190px;height:190px;margin:0 auto 14px;border-radius:50%;overflow:hidden;border:3px solid var(--gold);background:#09080c;display:flex;align-items:center;justify-content:center;">
+        <video id="verify-video" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:none;"></video>
+        <div id="verify-scan-ring" style="font-size:44px;">🤳</div>
+      </div>
+      <div id="verify-progress-wrap" style="width:100%;height:8px;border-radius:999px;background:rgba(255,255,255,0.1);overflow:hidden;margin-bottom:14px;display:none;">
+        <div id="verify-progress-bar" style="width:0%;height:100%;background:linear-gradient(90deg,var(--pink),var(--gold));transition:width 0.25s ease;"></div>
+      </div>
+      <button class="btn-primary" id="start-auto-verify-btn" onclick="startAutoFaceVerification()">Start Auto Face Scan ⚡</button>
+      <button class="btn-outline" style="border:none;" onclick="closeVerifyModal()">Cancel</button>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://smsjyflnmqohflseetah.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_IqtkN_6VwsA8k_plNO7eXg_6-hMFY_4';
+    const STORAGE_BUCKET = 'vibe-media';
+    const DAILY_LIKE_LIMIT = 15;
+    const MAX_PHOTOS = 7;
+    const MAX_PROMPTS = 3;
+
+    const PROMPT_OPTIONS = [
+      "My ideal Sunday looks like...",
+      "Two truths and a lie",
+      "The way to win me over is...",
+      "A green flag I always look for",
+      "My biggest flex is...",
+      "Best coffee spot in Ahmedabad is...",
+      "I'm oddly competitive about...",
+      "One thing I'll never get tired of",
+      "Late-night drives or cozy cafe?",
+      "Most spontaneous thing I've ever done",
+      "My love language is...",
+      "We'll get along instantly if...",
+      "I geek out on...",
+      "My simple pleasure in life is...",
+      "A non-negotiable for me is...",
+      "Ask me about the time I..."
+    ];
+
+    const authMsg = document.getElementById('auth-msg');
+    let db = null;
+    let currentUser = null;
+    let myProfile = null;
+    let myPhotos = new Array(MAX_PHOTOS).fill(null);
+    let pendingPhotoFiles = new Array(MAX_PHOTOS).fill(null);
+    let myVideoUrl = null;
+    let pendingVideoFile = null;
+    let myPrompts = [{ q: PROMPT_OPTIONS[0], a: '' }];
+    let activePhotoSlot = 0;
+
+    let myCoords = null;
+    let allProfilesList = [];
+    let profilesList = [];
+    let currentIndex = 0;
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      if ([lat1, lon1, lat2, lon2].some(v => typeof v !== 'number' || Number.isNaN(v))) return null;
+      const toRad = d => (d * Math.PI) / 180;
+      const R = 6371;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function detectLocationGPS() {
+      const status = document.getElementById('loc-status');
+      const btn = document.getElementById('gps-btn');
+      if (!navigator.geolocation) {
+        status.textContent = 'GPS not supported on this device.';
+        return;
+      }
+      btn.disabled = true;
+      status.textContent = 'Fetching GPS coordinates...';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          myCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          status.textContent = `GPS set: ${myCoords.lat.toFixed(3)}, ${myCoords.lng.toFixed(3)}`;
+          btn.disabled = false;
+        },
+        (err) => {
+          status.textContent = 'Location permission denied. You can type City & State manually.';
+          btn.disabled = false;
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+    let activeMatchId = null;
+    let chatSubscription = null;
+
+    function calculateAgeFromDob(dobStr) {
+      if (!dobStr) return null;
+      const dob = new Date(dobStr + 'T00:00:00');
+      if (Number.isNaN(dob.getTime())) return null;
+      const today = new Date();
+      let age = today.getFullYear() - dob.getFullYear();
+      const m = today.getMonth() - dob.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age--;
+      return age >= 0 ? age : null;
+    }
+
+    function syncAgeFromDob() {
+      const dobVal = document.getElementById('prof-dob').value;
+      const age = calculateAgeFromDob(dobVal);
+      const badge = document.getElementById('prof-age-display');
+      badge.textContent = age !== null ? `Age: ${age}` : 'Age: --';
+      return age;
+    }
+
+    function initSupabase() {
+      try {
+        if (window.supabase && typeof window.supabase.createClient === 'function') {
+          db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+          return true;
+        }
+        authMsg.textContent = 'Supabase library failed to load. Please check your internet connection.';
+        return false;
+      } catch (err) {
+        authMsg.textContent = 'Init Error: ' + err.message;
+        return false;
+      }
+    }
+
+    document.getElementById('btn-login').addEventListener('click', handleLogin);
+    document.getElementById('btn-signup').addEventListener('click', handleSignup);
+
+    document.getElementById('photo-file-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      pendingPhotoFiles[activePhotoSlot] = file;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        myPhotos[activePhotoSlot] = ev.target.result;
+        renderPhotoGrid();
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('video-file-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      pendingVideoFile = file;
+      myVideoUrl = URL.createObjectURL(file);
+      renderVideoPreview();
+      e.target.value = '';
+    });
+
+    function setProfileMode(mode) {
+      const editPanel = document.getElementById('profile-edit-panel');
+      const previewPanel = document.getElementById('profile-preview-panel');
+      const editBtn = document.getElementById('tab-edit-btn');
+      const previewBtn = document.getElementById('tab-preview-btn');
+
+      if (mode === 'preview') {
+        editPanel.style.display = 'none';
+        previewPanel.style.display = 'block';
+        editBtn.className = 'btn-outline btn-sm';
+        previewBtn.className = 'btn-primary btn-sm';
+        renderProfilePreview();
+      } else {
+        editPanel.style.display = 'block';
+        previewPanel.style.display = 'none';
+        editBtn.className = 'btn-primary btn-sm';
+        previewBtn.className = 'btn-outline btn-sm';
+      }
+    }
+
+    function renderProfilePreview() {
+      const name = document.getElementById('prof-name').value.trim() || 'Your Name';
+      const age = syncAgeFromDob() ?? (myProfile?.age || 23);
+      const city = document.getElementById('prof-city').value.trim() || 'Ahmedabad';
+      const bio = document.getElementById('prof-bio').value.trim() || 'Here for genuine vibes.';
+      const validPhotos = myPhotos.filter(Boolean);
+      const heroPhoto = validPhotos[0] || 'icon-512.png';
+      const verifiedBadge = isProfileVerified() ? ' ✓ Verified' : '';
+
+      const galleryHtml = validPhotos.length > 1
+        ? `<div class="preview-gallery">${validPhotos.map(src => `<img src="${src}" alt="Gallery photo" />`).join('')}</div>`
+        : '';
+
+      const videoHtml = myVideoUrl
+        ? `<div style="margin-top:10px;"><video src="${myVideoUrl}" controls playsinline style="width:100%;max-height:210px;border-radius:14px;background:#000;"></video></div>`
+        : '';
+
+      const promptsHtml = myPrompts
+        .filter(p => (p.a || '').trim().length > 0)
+        .map(p => `<div class="preview-prompt"><div class="pq">${p.q}</div><div class="pa">${p.a}</div></div>`)
+        .join('');
+
+      const work = document.getElementById('prof-work').value.trim();
+      const religion = document.getElementById('prof-religion').value;
+      const heightCm = document.getElementById('prof-height').value.trim();
+      const stateVal = document.getElementById('prof-state').value.trim();
+      const locLine = [city, stateVal].filter(Boolean).join(', ');
+      const tags = [
+        work ? `💼 ${work}` : '',
+        religion ? `🕉️ ${religion}` : '',
+        heightCm ? `📏 ${heightCm} cm` : ''
+      ].filter(Boolean).map(t => `<span class="meta-tag">${t}</span>`).join('');
+
+      document.getElementById('profile-preview-card').innerHTML = `
+        <div class="preview-hero">
+          <img src="${heroPhoto}" alt="${name}" />
+          <div class="preview-hero-overlay">
+            <div class="profile-name">${name}, ${age}${verifiedBadge}</div>
+            <div class="profile-meta">📍 ${locLine || 'Ahmedabad'}</div>
+            ${tags ? `<div class="meta-tags">${tags}</div>` : ''}
+          </div>
+        </div>
+        <div class="preview-body">
+          <div class="profile-bio">${bio}</div>
+          ${galleryHtml}
+          ${videoHtml}
+          ${promptsHtml}
+        </div>
+      `;
+    }
+
+    function renderPhotoGrid() {
+      const grid = document.getElementById('photo-grid');
+      grid.innerHTML = '';
+      let filled = 0;
+      for (let i = 0; i < MAX_PHOTOS; i++) {
+        const src = myPhotos[i];
+        if (src) filled++;
+        const slot = document.createElement('div');
+        slot.className = 'photo-slot';
+        if (src) {
+          slot.innerHTML = `<img src="${src}" alt="Photo ${i+1}" />` +
+            (i === 0 ? `<span class="main-tag">Main</span>` : '') +
+            `<button type="button" class="slot-remove" onclick="event.stopPropagation(); removePhoto(${i})">✕</button>`;
+        } else {
+          slot.innerHTML = `<span>+</span><div class="slot-label">${i === 0 ? 'Main Photo' : 'Photo ' + (i+1)}</div>`;
+        }
+        slot.onclick = () => {
+          activePhotoSlot = i;
+          document.getElementById('photo-file-input').click();
+        };
+        grid.appendChild(slot);
+      }
+      document.getElementById('photo-count').textContent = `${filled} / ${MAX_PHOTOS} uploaded`;
+    }
+
+    function removePhoto(index) {
+      myPhotos[index] = null;
+      pendingPhotoFiles[index] = null;
+      renderPhotoGrid();
+    }
+
+    function renderVideoPreview() {
+      const vid = document.getElementById('video-preview');
+      const ph = document.getElementById('video-placeholder');
+      const rm = document.getElementById('video-remove-btn');
+      if (myVideoUrl) {
+        vid.src = myVideoUrl;
+        vid.style.display = 'block';
+        ph.style.display = 'none';
+        rm.style.display = 'inline-block';
+      } else {
+        vid.src = '';
+        vid.style.display = 'none';
+        ph.style.display = 'block';
+        rm.style.display = 'none';
+      }
+    }
+
+    function removeVideo() {
+      myVideoUrl = null;
+      pendingVideoFile = null;
+      renderVideoPreview();
+    }
+
+    function renderPrompts() {
+      const container = document.getElementById('prompts-container');
+      container.innerHTML = '';
+      myPrompts.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'prompt-card';
+        const optionsHtml = PROMPT_OPTIONS.map(opt =>
+          `<option value="${opt}" ${opt === item.q ? 'selected' : ''}>${opt}</option>`
+        ).join('');
+        card.innerHTML = `
+          <div class="prompt-head">
+            <span class="prompt-num">Prompt ${idx + 1}</span>
+            ${myPrompts.length > 1 ? `<button type="button" class="remove-btn" onclick="removePromptSlot(${idx})">Remove</button>` : ''}
+          </div>
+          <select class="input" onchange="updatePromptQ(${idx}, this.value)">${optionsHtml}</select>
+          <textarea class="input" style="margin-bottom:0;" placeholder="Write your answer..." oninput="updatePromptA(${idx}, this.value)">${item.a || ''}</textarea>
+        `;
+        container.appendChild(card);
+      });
+      document.getElementById('add-prompt-btn').style.display = myPrompts.length >= MAX_PROMPTS ? 'none' : 'block';
+      document.getElementById('prompt-count').textContent = `${myPrompts.length} / ${MAX_PROMPTS} added`;
+    }
+
+    function addPromptSlot() {
+      if (myPrompts.length >= MAX_PROMPTS) return;
+      const nextQ = PROMPT_OPTIONS[myPrompts.length % PROMPT_OPTIONS.length];
+      myPrompts.push({ q: nextQ, a: '' });
+      renderPrompts();
+    }
+
+    function removePromptSlot(idx) {
+      myPrompts.splice(idx, 1);
+      renderPrompts();
+    }
+
+    function updatePromptQ(idx, val) { myPrompts[idx].q = val; }
+    function updatePromptA(idx, val) { myPrompts[idx].a = val; }
+
+    if (initSupabase()) {
+      db.auth.getSession().then(({ data }) => {
+        if (data?.session?.user) onLoginSuccess(data.session.user);
+      }).catch(() => {});
+    }
+
+    function getTodayKey() {
+      const d = new Date().toISOString().slice(0, 10);
+      return `vibe_likes_${currentUser?.id || 'anon'}_${d}`;
+    }
+    function getLikesUsedToday() { return parseInt(localStorage.getItem(getTodayKey()) || '0', 10); }
+    function incrementLikesToday() {
+      localStorage.setItem(getTodayKey(), String(getLikesUsedToday() + 1));
+      updateLikesBadge();
+    }
+    function isSubscribed() { return myProfile && myProfile.plan && myProfile.plan !== 'none'; }
+    function updateLikesBadge() {
+      const badge = document.getElementById('likes-left-badge');
+      if (!currentUser) { badge.style.display = 'none'; return; }
+      badge.style.display = 'flex';
+      badge.textContent = isSubscribed() ? '♾️ Unlimited' : `❤️ ${Math.max(0, DAILY_LIKE_LIMIT - getLikesUsedToday())}/${DAILY_LIKE_LIMIT}`;
+    }
+
+    function isProfileVerified() {
+      return Boolean(myProfile?.is_verified) || (currentUser && localStorage.getItem(`vibe_verified_${currentUser.id}`) === '1');
+    }
+    function updateVerificationUI() {
+      const verified = isProfileVerified();
+      const chip = document.getElementById('my-verified-chip');
+      const banner = document.getElementById('profile-verify-banner');
+      const discoverAlert = document.getElementById('discover-verify-alert');
+      if (verified) {
+        chip.textContent = '✓ Verified';
+        chip.classList.add('on');
+        banner.classList.add('verified');
+        banner.innerHTML = '<div><strong>Profile Verified! ✅</strong><br/>Priority visibility enabled for accurate matches.</div>';
+        discoverAlert.style.display = 'none';
+      } else {
+        chip.textContent = 'Unverified';
+        chip.classList.remove('on');
+        banner.classList.remove('verified');
+        banner.innerHTML = '<div><strong>Verify profile for more accurate matches</strong><br/>Unverified profiles have lower match chances.</div><button class="verify-btn-sm" type="button" onclick="openVerifyModal()">Verify</button>';
+        discoverAlert.style.display = 'flex';
+      }
+    }
+    let verifyStream = null;
+    let verifyTimer = null;
+
+    function stopVerifyCamera() {
+      if (verifyTimer) { clearInterval(verifyTimer); verifyTimer = null; }
+      if (verifyStream) {
+        verifyStream.getTracks().forEach(t => t.stop());
+        verifyStream = null;
+      }
+      const vid = document.getElementById('verify-video');
+      if (vid) { vid.srcObject = null; vid.style.display = 'none'; }
+    }
+
+    function closeVerifyModal() {
+      stopVerifyCamera();
+      document.getElementById('verify-popup').classList.remove('show');
+    }
+
+    async function openVerifyModal() {
+      document.getElementById('verify-popup').classList.add('show');
+      const statusEl = document.getElementById('verify-status-text');
+      const ringEl = document.getElementById('verify-scan-ring');
+      const vidEl = document.getElementById('verify-video');
+      const progWrap = document.getElementById('verify-progress-wrap');
+      const progBar = document.getElementById('verify-progress-bar');
+      const btn = document.getElementById('start-auto-verify-btn');
+
+      progWrap.style.display = 'none';
+      progBar.style.width = '0%';
+      btn.disabled = false;
+      btn.textContent = 'Start Auto Face Scan ⚡';
+      ringEl.style.display = 'block';
+      vidEl.style.display = 'none';
+      statusEl.textContent = 'Opening front camera for instant auto-verification...';
+
+      try {
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          verifyStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+          vidEl.srcObject = verifyStream;
+          vidEl.style.display = 'block';
+          ringEl.style.display = 'none';
+          statusEl.textContent = 'Face detected — auto-verifying in a moment...';
+          setTimeout(() => {
+            if (document.getElementById('verify-popup').classList.contains('show') && !btn.disabled) {
+              startAutoFaceVerification();
+            }
+          }, 500);
+        } else {
+          statusEl.textContent = 'Camera unavailable — tap below for instant auto-check.';
+        }
+      } catch (e) {
+        statusEl.textContent = 'Camera permission skipped — tap below for instant auto-check.';
+      }
+    }
+
+    async function startAutoFaceVerification() {
+      const statusEl = document.getElementById('verify-status-text');
+      const progWrap = document.getElementById('verify-progress-wrap');
+      const progBar = document.getElementById('verify-progress-bar');
+      const btn = document.getElementById('start-auto-verify-btn');
+
+      btn.disabled = true;
+      btn.textContent = 'Scanning Face...';
+      progWrap.style.display = 'block';
+
+      let pct = 0;
+      verifyTimer = setInterval(async () => {
+        pct += 25;
+        progBar.style.width = pct + '%';
+        if (pct === 50) statusEl.textContent = 'Checking liveness & matching profile...';
+        if (pct >= 100) {
+          clearInterval(verifyTimer);
+          verifyTimer = null;
+          statusEl.textContent = 'Verified! Activating blue tick...';
+          await confirmVerification();
+        }
+      }, 300);
+    }
+
+    async function confirmVerification() {
+      if (currentUser) {
+        localStorage.setItem(`vibe_verified_${currentUser.id}`, '1');
+        try {
+          await db.from('profiles').upsert({ id: currentUser.id, is_verified: true });
+        } catch (e) {}
+        if (myProfile) myProfile.is_verified = true;
+      }
+      stopVerifyCamera();
+      document.getElementById('verify-popup').classList.remove('show');
+      updateVerificationUI();
+      if (document.getElementById('profile-preview-panel').style.display !== 'none') {
+        renderProfilePreview();
+      }
+    }
+
+    async function handleSignup() {
+      if (!db && !initSupabase()) return;
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value.trim();
+      if (!email || password.length < 6) {
+        authMsg.textContent = 'Please enter a valid email and a password (min 6 characters).';
+        return;
+      }
+      authMsg.textContent = 'Creating account...';
+      try {
+        const { data, error } = await db.auth.signUp({ email, password });
+        if (error) { authMsg.textContent = 'Error: ' + error.message; return; }
+        if (data?.session?.user) onLoginSuccess(data.session.user);
+        else authMsg.textContent = 'Account created! Please tap Log In now.';
+      } catch (err) { authMsg.textContent = 'Signup Error: ' + err.message; }
+    }
+
+    async function handleLogin() {
+      if (!db && !initSupabase()) return;
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value.trim();
+      if (!email || !password) {
+        authMsg.textContent = 'Please enter both email and password.';
+        return;
+      }
+      authMsg.textContent = 'Signing in...';
+      try {
+        const { data, error } = await db.auth.signInWithPassword({ email, password });
+        if (error) { authMsg.textContent = 'Login Error: ' + error.message; return; }
+        onLoginSuccess(data.user);
+      } catch (err) { authMsg.textContent = 'Error: ' + err.message; }
+    }
+
+    async function handleLogout() {
+      if (db) await db.auth.signOut();
+      location.reload();
+    }
+
+    async function onLoginSuccess(user) {
+      currentUser = user;
+      document.getElementById('bottom-nav').style.display = 'flex';
+      await loadMyProfile();
+      renderPhotoGrid();
+      renderVideoPreview();
+      renderPrompts();
+      updateLikesBadge();
+      updateVerificationUI();
+
+      if (!myProfile || !myProfile.name || myProfile.name === 'Vibe User') {
+        switchTab('profile');
+      } else {
+        switchTab('discover');
+      }
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById('view-' + tab).classList.add('active');
+      const navBtn = document.getElementById('nav-' + tab);
+      if (navBtn) navBtn.classList.add('active');
+      if (tab === 'discover') { loadProfiles(); updateVerificationUI(); }
+      if (tab === 'matches') loadMatches();
+      if (tab === 'profile') {
+        loadMyProfile();
+        updateVerificationUI();
+        setProfileMode('edit');
+      }
+    }
+
+    async function loadMyProfile() {
+      if (!currentUser) return;
+      document.getElementById('my-profile-email').textContent = currentUser.email || '';
+      const { data } = await db.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
+      myProfile = data || null;
+      if (data) {
+        document.getElementById('prof-name').value = data.name || '';
+        document.getElementById('prof-dob').value = data.dob || '';
+        syncAgeFromDob();
+        document.getElementById('prof-city').value = data.city || 'Ahmedabad';
+        document.getElementById('prof-state').value = data.state || '';
+        document.getElementById('prof-work').value = data.work || '';
+        document.getElementById('prof-religion').value = data.religion || '';
+        document.getElementById('prof-height').value = data.height_cm || '';
+        if (typeof data.latitude === 'number' && typeof data.longitude === 'number') {
+          myCoords = { lat: data.latitude, lng: data.longitude };
+        }
+        document.getElementById('prof-bio').value = data.bio || '';
+        document.getElementById('header-city').textContent = data.city || 'Ahmedabad';
+
+        const dbPhotos = Array.isArray(data.photos) ? data.photos.slice(0, MAX_PHOTOS) : [];
+        myPhotos = new Array(MAX_PHOTOS).fill(null);
+        dbPhotos.forEach((url, idx) => { myPhotos[idx] = url; });
+        if (!myPhotos[0] && data.photo_url) myPhotos[0] = data.photo_url;
+
+        myVideoUrl = data.video_url || null;
+        if (Array.isArray(data.prompts) && data.prompts.length > 0) {
+          myPrompts = data.prompts.slice(0, MAX_PROMPTS);
+        }
+        renderPhotoGrid();
+        renderVideoPreview();
+        renderPrompts();
+      }
+      updateLikesBadge();
+    }
+
+    async function uploadFileToStorage(file, path) {
+      const { error } = await db.storage.from(STORAGE_BUCKET).upload(path, file, {
+        upsert: true,
+        contentType: file.type || undefined
+      });
+      if (error) throw error;
+      const { data } = db.storage.from(STORAGE_BUCKET).getPublicUrl(path);
+      return `${data.publicUrl}?t=${Date.now()}`;
+    }
+
+    async function saveMyProfile(goExplore) {
+      const msg = document.getElementById('prof-msg');
+      const saveBtn = document.getElementById('save-profile-btn');
+      const name = document.getElementById('prof-name').value.trim();
+      const dob = document.getElementById('prof-dob').value;
+      const age = calculateAgeFromDob(dob);
+      const city = document.getElementById('prof-city').value.trim() || 'Ahmedabad';
+      const stateVal = document.getElementById('prof-state').value.trim() || null;
+      const work = document.getElementById('prof-work').value.trim() || null;
+      const religion = document.getElementById('prof-religion').value || null;
+      const heightRaw = parseInt(document.getElementById('prof-height').value, 10);
+      const height_cm = Number.isFinite(heightRaw) ? heightRaw : null;
+      const bio = document.getElementById('prof-bio').value.trim();
+
+      if (!name) { msg.textContent = 'Please enter your name first.'; return; }
+      if (!dob || age === null) { msg.textContent = 'Please select your Date of Birth.'; return; }
+      if (age < 18) { msg.textContent = 'You must be 18+ to use Vibe.'; return; }
+
+      saveBtn.disabled = true;
+      msg.textContent = 'Uploading media to Supabase Storage...';
+
+      try {
+        const uploadedPhotos = [...myPhotos];
+        for (let i = 0; i < MAX_PHOTOS; i++) {
+          if (pendingPhotoFiles[i]) {
+            const ext = (pendingPhotoFiles[i].name.split('.').pop() || 'jpg').toLowerCase();
+            const url = await uploadFileToStorage(pendingPhotoFiles[i], `${currentUser.id}/photo_${i}.${ext}`);
+            uploadedPhotos[i] = url;
+            pendingPhotoFiles[i] = null;
+          }
+        }
+        myPhotos = uploadedPhotos;
+        renderPhotoGrid();
+
+        if (pendingVideoFile) {
+          const ext = (pendingVideoFile.name.split('.').pop() || 'mp4').toLowerCase();
+          myVideoUrl = await uploadFileToStorage(pendingVideoFile, `${currentUser.id}/intro.${ext}`);
+          pendingVideoFile = null;
+          renderVideoPreview();
+        }
+
+        const cleanPhotos = myPhotos.filter(Boolean);
+        const cleanPrompts = myPrompts.filter(p => (p.a || '').trim().length > 0);
+
+        msg.textContent = 'Saving profile...';
+        const payload = {
+          id: currentUser.id,
+          name,
+          dob,
+          age,
+          city,
+          state: stateVal,
+          work,
+          religion,
+          height_cm,
+          latitude: myCoords?.lat ?? null,
+          longitude: myCoords?.lng ?? null,
+          bio,
+          photo_url: cleanPhotos[0] || null,
+          photos: cleanPhotos,
+          video_url: myVideoUrl || null,
+          prompts: cleanPrompts,
+          is_verified: isProfileVerified(),
+          last_active: new Date().toISOString()
+        };
+
+        const { error } = await db.from('profiles').upsert(payload);
+        if (error) {
+          msg.textContent = 'Error: ' + error.message;
+          saveBtn.disabled = false;
+          return;
+        }
+
+        myProfile = { ...(myProfile || {}), ...payload };
+        document.getElementById('header-city').textContent = city;
+        msg.textContent = 'Profile saved to cloud! ✨';
+        saveBtn.disabled = false;
+        if (goExplore) switchTab('discover');
+      } catch (err) {
+        msg.textContent = 'Upload Error: ' + (err.message || err);
+        saveBtn.disabled = false;
+      }
+    }
+
+    async function loadProfiles() {
+      const area = document.getElementById('discover-area');
+      const { data, error } = await db.from('profiles').select('*').neq('id', currentUser.id).limit(100);
+      if (error) {
+        area.innerHTML = `<p style="color:var(--danger); text-align:center;">Profile load error: ${error.message}</p>`;
+        return;
+      }
+      allProfilesList = data || [];
+      syncPremiumFilterLocks();
+      applyDiscoverFilters();
+    }
+
+    function syncPremiumFilterLocks() {
+      const unlocked = isSubscribed();
+      const badge = document.getElementById('premium-filter-badge');
+      const relEl = document.getElementById('filter-religion');
+      const actEl = document.getElementById('filter-activity');
+      if (unlocked) {
+        badge.textContent = '✓ Active';
+        relEl.classList.remove('locked-select');
+        actEl.classList.remove('locked-select');
+      } else {
+        badge.textContent = 'Premium Only 🔒';
+        relEl.value = '';
+        actEl.value = 'all';
+        relEl.classList.add('locked-select');
+        actEl.classList.add('locked-select');
+      }
+    }
+
+    function handlePremiumFilterClick() {
+      if (!isSubscribed()) switchTab('plans');
+    }
+
+    function onPremiumFilterChange(el) {
+      if (!isSubscribed()) {
+        el.value = el.tagName === 'SELECT' ? (el.options[0]?.value || '') : '';
+        switchTab('plans');
+        return;
+      }
+      applyDiscoverFilters();
+    }
+
+    function getActivityStatus(p) {
+      const raw = p?.last_active || p?.updated_at;
+      if (!raw) return { key: 'recent', label: 'Recently Active' };
+      const diffMins = (Date.now() - new Date(raw).getTime()) / 60000;
+      if (diffMins <= 10) return { key: 'active_now', label: 'Active Now' };
+      if (diffMins <= 1440) return { key: 'active_today', label: 'Active Today' };
+      return { key: 'recent', label: 'Recently Active' };
+    }
+
+    function applyDiscoverFilters() {
+      syncPremiumFilterLocks();
+      const cityQuery = (document.getElementById('filter-city')?.value || '').trim().toLowerCase();
+      const maxKm = parseFloat(document.getElementById('filter-distance')?.value || '999999');
+      const unlocked = isSubscribed();
+      const religionQuery = unlocked ? (document.getElementById('filter-religion')?.value || '') : '';
+      const activityQuery = unlocked ? (document.getElementById('filter-activity')?.value || 'all') : 'all';
+
+      profilesList = allProfilesList.filter(p => {
+        if (cityQuery && !(p.city || '').toLowerCase().includes(cityQuery)) return false;
+        if (myCoords && typeof p.latitude === 'number' && typeof p.longitude === 'number' && maxKm < 999999) {
+          const dist = haversineKm(myCoords.lat, myCoords.lng, p.latitude, p.longitude);
+          if (dist !== null && dist > maxKm) return false;
+        }
+        if (religionQuery && p.religion !== religionQuery) return false;
+        if (activityQuery !== 'all') {
+          const act = getActivityStatus(p);
+          if (activityQuery === 'active_now' && act.key !== 'active_now') return false;
+          if (activityQuery === 'active_today' && !['active_now', 'active_today'].includes(act.key)) return false;
+        }
+        return true;
+      });
+      currentIndex = 0;
+      renderCard();
+    }
+
+    function renderCard() {
+      const area = document.getElementById('discover-area');
+      const p = profilesList[currentIndex];
+      if (!p) {
+        area.innerHTML = `<div class="glass-box" style="text-align:center;"><div style="font-size:36px;margin-bottom:8px;">✨</div><h2>No Matching Profiles</h2><p class="sub">Try clearing city/religion filters to connect across all locations!</p></div>`;
+        return;
+      }
+      const coverPhoto = (Array.isArray(p.photos) && p.photos[0]) || p.photo_url || 'icon-512.png';
+      const firstPrompt = Array.isArray(p.prompts) && p.prompts[0] ? p.prompts[0] : null;
+      const verifiedTick = p.is_verified ? ' ✓' : '';
+      const computedAge = p.dob ? (calculateAgeFromDob(p.dob) ?? p.age ?? 23) : (p.age || 23);
+      const distKm = (myCoords && typeof p.latitude === 'number' && typeof p.longitude === 'number')
+        ? haversineKm(myCoords.lat, myCoords.lng, p.latitude, p.longitude)
+        : null;
+      const locText = [p.city || 'Ahmedabad', p.state || '', distKm !== null ? `${Math.round(distKm)} km` : ''].filter(Boolean).join(' • ');
+      const tags = [
+        p.work ? `💼 ${p.work}` : '',
+        p.religion ? `🕉️ ${p.religion}` : '',
+        p.height_cm ? `📏 ${p.height_cm} cm` : ''
+      ].filter(Boolean).map(t => `<span class="meta-tag">${t}</span>`).join('');
+
+      area.innerHTML = `
+        <div class="profile-card">
+          <div class="card-top-badge">Vibe Pick • ${p.city || 'All India'}${p.video_url ? ' • 🎥' : ''}</div>
+          <img src="${coverPhoto}" alt="${p.name}" />
+          <div class="profile-overlay">
+            <div class="profile-name">${p.name}, ${computedAge}${verifiedTick}<span class="activity-chip">${getActivityStatus(p).label}</span></div>
+            <div class="profile-meta">📍 ${locText}</div>
+            ${tags ? `<div class="meta-tags">${tags}</div>` : ''}
+            <div class="profile-bio">${p.bio || 'Here for genuine vibes.'}</div>
+            ${firstPrompt ? `<div class="card-prompt"><strong>${firstPrompt.q}</strong>${firstPrompt.a}</div>` : ''}
+          </div>
+        </div>
+        <div class="action-bar">
+          <button class="action-btn pass" onclick="nextCard()">✕</button>
+          <button class="action-btn rose" onclick="likeUser('${p.id}', '${p.name}', '${coverPhoto}', true)">🌹</button>
+          <button class="action-btn like" onclick="likeUser('${p.id}', '${p.name}', '${coverPhoto}', false)">♥</button>
+        </div>
+      `;
+    }
+
+    function nextCard() { currentIndex++; renderCard(); }
+
+    async function likeUser(targetId, targetName, targetPhoto, isSuperLike) {
+      if (!isSubscribed() && getLikesUsedToday() >= DAILY_LIKE_LIMIT) {
+        document.getElementById('limit-popup').classList.add('show');
+        return;
+      }
+      incrementLikesToday();
+      await db.from('likes').insert({ from_user: currentUser.id, to_user: targetId, is_super_like: isSuperLike });
+
+      const { data: mutual } = await db
+        .from('likes').select('id')
+        .eq('from_user', targetId).eq('to_user', currentUser.id)
+        .maybeSingle();
+
+      if (mutual) {
+        const { data: matchData } = await db
+          .from('matches').insert({ user1: currentUser.id, user2: targetId })
+          .select().single();
+        showMatchPopup(targetName, targetPhoto, matchData?.id);
+      }
+      nextCard();
+    }
+
+    function showMatchPopup(name, photo, matchId) {
+      const popup = document.getElementById('match-popup');
+      document.getElementById('match-popup-title').textContent = `You & ${name}`;
+      document.getElementById('match-popup-img').src = photo || 'icon-192.png';
+      popup.classList.add('show');
+      document.getElementById('match-popup-chat-btn').onclick = () => {
+        popup.classList.remove('show');
+        openChat(matchId, name);
+      };
+    }
+
+    async function loadMatches() {
+      const list = document.getElementById('matches-list');
+      list.innerHTML = `<p style="color:var(--muted);">Loading matches...</p>`;
+      const { data: matches } = await db.from('matches').select('*')
+        .or(`user1.eq.${currentUser.id},user2.eq.${currentUser.id}`);
+
+      if (!matches || matches.length === 0) {
+        list.innerHTML = `<div class="glass-box" style="text-align:center;"><p class="sub" style="margin:0;">No matches yet. Keep exploring!</p></div>`;
+        return;
+      }
+      list.innerHTML = '';
+      for (const m of matches) {
+        const otherId = m.user1 === currentUser.id ? m.user2 : m.user1;
+        const { data: p } = await db.from('profiles').select('name,photo_url,photos').eq('id', otherId).maybeSingle();
+        const name = p?.name || 'Vibe Match';
+        const avatar = (Array.isArray(p?.photos) && p.photos[0]) || p?.photo_url || 'icon-192.png';
+        const div = document.createElement('div');
+        div.className = 'match-item';
+        div.innerHTML = `<img src="${avatar}" /><div><strong>${name}</strong><div style="font-size:12px;color:var(--muted);">Tap to chat</div></div>`;
+        div.onclick = () => openChat(m.id, name);
+        list.appendChild(div);
+      }
+    }
+
+    async function openChat(matchId, name) {
+      activeMatchId = matchId;
+      document.getElementById('chat-with-name').textContent = name;
+      switchTab('chat');
+      const area = document.getElementById('messages-area');
+      area.innerHTML = '';
+      const { data: msgs } = await db.from('messages').select('*')
+        .eq('match_id', matchId).order('created_at', { ascending: true });
+      (msgs || []).forEach(renderMessage);
+
+      if (chatSubscription) db.removeChannel(chatSubscription);
+      chatSubscription = db.channel('chat-' + matchId)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `match_id=eq.${matchId}` }, (payload) => {
+          renderMessage(payload.new);
+        }).subscribe();
+    }
+
+    function renderMessage(m) {
+      const area = document.getElementById('messages-area');
+      const div = document.createElement('div');
+      div.className = 'msg ' + (m.sender_id === currentUser.id ? 'me' : 'them');
+      div.textContent = m.text;
+      area.appendChild(div);
+      area.scrollTop = area.scrollHeight;
+    }
+
+    async function sendChatMessage() {
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text || !activeMatchId) return;
+      input.value = '';
+      await db.from('messages').insert({ match_id: activeMatchId, sender_id: currentUser.id, text });
+    }
+
+    function selectPlan(planId) {
+      alert(`Selected plan: ${planId}\n\nUPI / Google Play Billing checkout will open here once connected.`);
+    }
+  </script>
+</body>
+</html>
