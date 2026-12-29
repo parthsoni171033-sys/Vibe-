@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <title>Vibe — Private Editorial Dating</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0a090c;
+      --bg-elevated: #141218;
+      --glass: rgba(255, 255, 255, 0.045);
+      --glass-strong: rgba(20, 18, 24, 0.86);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(212, 175, 118, 0.35);
+      --text: #f7f4ef;
+      --muted: #a39da6;
+      --gold: #d4af76;
+      --gold-soft: rgba(212, 175, 118, 0.14);
+      --rose: #e05a7a;
+      --rose-soft: rgba(224, 90, 122, 0.16);
+      --verified: #38bdf8;
+      --danger: #f87171;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+      background: #050406;
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100dvh;
+      background:
+        radial-gradient(circle at 85% 6%, rgba(224, 90, 122, 0.18), transparent 42%),
+        radial-gradient(circle at 12% 28%, rgba(212, 175, 118, 0.12), transparent 45%),
+        radial-gradient(circle at 50% 95%, rgba(122, 46, 77, 0.2), transparent 48%),
+        var(--bg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 0 80px rgba(0, 0, 0, 0.8);
+    }
+
+    h1, h2, h3, .serif { font-family: 'Cormorant Garamond', Georgia, serif; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-in { animation: fadeUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+    /* Top Header */
+    .topbar {
+      position: sticky; top: 0; z-index: 25;
+      background: rgba(10, 9, 12, 0.72);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      padding: calc(14px + var(--safe-top)) 20px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand-wrap { display: flex; align-items: baseline; gap: 6px; }
+    .brand {
+      font-size: 28px; font-weight: 700; letter-spacing: 0.02em;
+      background: linear-gradient(135deg, #fff6e5 0%, var(--gold) 60%, #e09ab0 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      font-style: italic;
+    }
+    .brand-dot {
+      width: 6px; height: 6px; border-radius: 999px; background: var(--rose);
+      box-shadow: 0 0 10px var(--rose); display: inline-block;
+    }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .pill {
+      font-size: 11px; font-weight: 600; color: var(--gold);
+      background: var(--gold-soft); border: 1px solid var(--border-gold);
+      padding: 5px 11px; border-radius: 999px; letter-spacing: 0.02em;
+    }
+    .upgrade-pill {
+      font-size: 11px; font-weight: 700; color: #14110c;
+      background: linear-gradient(135deg, #f5d89e, var(--gold));
+      border: none; padding: 5px 11px; border-radius: 999px; cursor: pointer;
+      box-shadow: 0 4px 14px rgba(212, 175, 118, 0.35);
+    }
+
+    main {
+      flex: 1;
+      padding: 16px 16px calc(104px + var(--safe-bottom));
+      overflow-y: auto;
+    }
+    .hidden { display: none !important; }
+
+    /* Buttons & Inputs */
+    .btn {
+      width: 100%; padding: 14px 18px; border: none; border-radius: 16px;
+      font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit;
+      letter-spacing: 0.01em; transition: transform 0.14s ease, box-shadow 0.2s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold) 0%, #c89658 100%);
+      color: #14110c;
+      box-shadow: 0 8px 24px rgba(212, 175, 118, 0.26);
+    }
+    .btn-rose {
+      background: linear-gradient(135deg, var(--rose) 0%, #a83254 100%);
+      color: #fff;
+      box-shadow: 0 8px 24px rgba(224, 90, 122, 0.28);
+    }
+    .btn-secondary {
+      background: var(--glass); color: var(--text);
+      border: 1px solid var(--border); backdrop-filter: blur(12px);
+    }
+    .btn-danger {
+      background: rgba(248, 113, 113, 0.1); color: var(--danger);
+      border: 1px solid rgba(248, 113, 113, 0.28);
+    }
+    .btn-sm { padding: 9px 14px; font-size: 13px; border-radius: 12px; width: auto; }
+
+    .field { margin-bottom: 13px; }
+    .field label {
+      display: block; font-size: 11px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--gold); margin-bottom: 6px;
+    }
+    .field input, .field textarea, .field select {
+      width: 100%; padding: 13px 15px; border: 1px solid var(--border); border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04); font-family: inherit; font-size: 14px;
+      color: var(--text); outline: none; transition: border-color 0.2s ease;
+    }
+    .field input::placeholder, .field textarea::placeholder { color: #6f6a74; }
+    .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--gold); }
+    .field select option { background: #16141a; color: var(--text); }
+
+    /* Auth Screen */
+    .auth-wrap {
+      padding: 28px 20px; display: flex; flex-direction: column;
+      justify-content: center; min-height: 100dvh;
+    }
+    .auth-kicker {
+      font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase;
+      color: var(--gold); margin-bottom: 8px;
+    }
+    .auth-card {
+      background: var(--glass);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 26px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .checkbox-row {
+      display: flex; gap: 10px; align-items: flex-start;
+      font-size: 12px; color: var(--muted); margin: 12px 0 18px; line-height: 1.5;
+    }
+    .checkbox-row input { width: 16px; height: 16px; margin-top: 2px; accent-color: var(--gold); }
+    .link { color: var(--gold); text-decoration: underline; cursor: pointer; }
+
+    /* Verified & Status Chips */
+    .verified-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #38bdf8, #0284c7); color: #fff;
+      font-size: 10px; font-weight: 700; width: 18px; height: 18px;
+      border-radius: 999px; margin-left: 6px; vertical-align: middle;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+    }
+    .status-chip {
+      display: inline-block; font-size: 11px; font-weight: 600;
+      padding: 4px 10px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14); color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .status-chip.pending {
+      background: var(--gold-soft); color: var(--gold); border-color: var(--border-gold);
+    }
+    .status-chip.unverified {
+      background: rgba(255, 255, 255, 0.06); color: var(--muted); border-color: var(--border);
+    }
+
+    /* Editorial Full-Bleed Discover Card */
+    .profile-card { display: flex; flex-direction: column; gap: 16px; }
+    .hero-photo {
+      position: relative;
+      border-radius: 28px;
+      overflow: hidden;
+      height: 495px;
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.55);
+      background: #17141c;
+    }
+    .hero-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .hero-scrim {
+      position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(10,9,12,0.28) 0%, rgba(10,9,12,0) 32%, rgba(10,9,12,0.88) 88%, rgba(10,9,12,0.96) 100%);
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 16px 18px 20px;
+    }
+    .hero-top { display: flex; justify-content: space-between; align-items: center; }
+    .vibe-match-pill {
+      background: rgba(10, 9, 12, 0.58);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-gold);
+      color: var(--gold);
+      font-size: 11px; font-weight: 600;
+      padding: 6px 12px; border-radius: 999px;
+      letter-spacing: 0.04em;
+    }
+    .glass-dot-btn {
+      width: 38px; height: 38px; border-radius: 999px;
+      background: rgba(10, 9, 12, 0.55);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.16);
+      color: var(--text); font-size: 15px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .hero-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+    .hero-name {
+      font-size: 36px; font-weight: 700; line-height: 1.04; color: #fff;
+      display: flex; align-items: center; flex-wrap: wrap;
+    }
+    .hero-meta { font-size: 13px; color: rgba(255,255,255,0.78); margin-top: 6px; font-weight: 500; }
+    .hero-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .chip {
+      font-size: 11px; font-weight: 500; color: #f5efe6;
+      background: rgba(255,255,255,0.11);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.14);
+      padding: 4px 10px; border-radius: 999px;
+    }
+
+    .spark-fab {
+      width: 52px; height: 52px; border-radius: 999px; flex-shrink: 0;
+      border: 1px solid var(--border-gold);
+      background: linear-gradient(135deg, rgba(212,175,118,0.22), rgba(224,90,122,0.25));
+      backdrop-filter: blur(14px);
+      color: #fff; font-size: 22px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+      transition: transform 0.14s ease;
+    }
+    .spark-fab:active { transform: scale(0.92); }
+
+    .bio-card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px 20px;
+      font-size: 14px; line-height: 1.6; color: #e9e4de;
+    }
+    .section-eyebrow {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.16em;
+      text-transform: uppercase; color: var(--gold); margin-bottom: 8px;
+    }
+    .prompt-card {
+      background: linear-gradient(160deg, rgba(255,255,255,0.055), rgba(255,255,255,0.02));
+      border: 1px solid var(--border);
+      border-left: 2px solid var(--gold);
+      border-radius: 24px;
+      padding: 22px 20px 68px;
+      position: relative;
+    }
+    .prompt-q {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--gold); margin-bottom: 10px;
+    }
+    .prompt-a {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 26px; font-weight: 600; font-style: italic;
+      line-height: 1.28; color: #fffaf2;
+    }
+    .prompt-like {
+      position: absolute; right: 16px; bottom: 16px;
+      width: 44px; height: 44px; font-size: 18px;
+    }
+
+    .action-dock { display: flex; justify-content: center; gap: 16px; padding: 6px 0 4px; }
+    .dock-btn {
+      width: 58px; height: 58px; border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      color: var(--text); font-size: 22px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.4);
+      transition: transform 0.14s ease;
+    }
+    .dock-btn:active { transform: scale(0.92); }
+    .dock-btn.rose { border-color: rgba(224,90,122,0.45); color: var(--rose); background: var(--rose-soft); }
+    .dock-btn.gold { border-color: var(--border-gold); color: var(--gold); background: var(--gold-soft); }
+
+    /* Profile Editor */
+    .photo-upload-card, .verify-card, .membership-banner {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 16px; margin-bottom: 14px;
+    }
+    .membership-banner {
+      background: linear-gradient(135deg, rgba(212,175,118,0.16), rgba(224,90,122,0.12));
+      border-color: var(--border-gold);
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .photo-upload-card { display: flex; gap: 14px; align-items: center; }
+    .profile-preview-img {
+      width: 82px; height: 82px; border-radius: 18px; object-fit: cover;
+      border: 1px solid var(--border-gold); background: #1c1922; flex-shrink: 0;
+    }
+
+    /* Paywall / Subscription Plans */
+    .founder-ribbon {
+      background: linear-gradient(90deg, rgba(224,90,122,0.25), rgba(212,175,118,0.25));
+      border: 1px solid var(--border-gold);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #fff6e5;
+      margin-bottom: 16px;
+      line-height: 1.45;
+    }
+    .plan-grid { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+    .plan-card {
+      background: rgba(255,255,255,0.035);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+    .plan-card.selected {
+      border-color: var(--gold);
+      background: linear-gradient(135deg, rgba(212,175,118,0.14), rgba(224,90,122,0.08));
+      box-shadow: 0 8px 24px rgba(212, 175, 118, 0.14);
+    }
+    .plan-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+    .plan-name { font-weight: 700; font-size: 15px; color: #fff; }
+    .plan-price { font-weight: 700; font-size: 16px; color: var(--gold); }
+    .plan-sub { font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .best-badge {
+      position: absolute; top: -9px; right: 14px;
+      background: linear-gradient(135deg, var(--rose), #a83254);
+      color: #fff; font-size: 9px; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; padding: 3px 8px; border-radius: 999px;
+    }
+    .addon-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+    .addon-card {
+      background: rgba(255,255,255,0.035);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 8px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .addon-card:active { border-color: var(--gold); }
+    .addon-ico { font-size: 18px; margin-bottom: 4px; }
+    .addon-title { font-size: 11px; font-weight: 600; color: #fff; }
+    .addon-price { font-size: 12px; font-weight: 700; color: var(--gold); margin-top: 2px; }
+
+    /* Lists (Likes / Matches) */
+    .list-card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 14px; margin-bottom: 12px;
+      display: flex; gap: 13px; align-items: center;
+      transition: border-color 0.2s ease;
+    }
+    .list-card:active { border-color: var(--border-gold); }
+    .avatar {
+      width: 58px; height: 58px; border-radius: 16px; object-fit: cover;
+      border: 1px solid var(--border); flex-shrink: 0;
+    }
+    .list-body { flex: 1; min-width: 0; }
+    .list-title { font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 5px; color: #fff; }
+    .list-sub { font-size: 13px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rose-badge {
+      font-size: 10px; background: var(--rose-soft); color: #ff8aa6;
+      border: 1px solid rgba(224,90,122,0.35);
+      padding: 2px 8px; border-radius: 999px; font-weight: 600;
+    }
+
+    /* Chat */
+    .chat-header {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
+      padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    .chat-log { display: flex; flex-direction: column; gap: 10px; min-height: 54dvh; padding-bottom: 16px; }
+    .msg { max-width: 78%; padding: 11px 15px; border-radius: 18px; font-size: 14px; line-height: 1.45; }
+    .msg.me {
+      align-self: flex-end;
+      background: linear-gradient(135deg, var(--gold) 0%, #bf8c50 100%);
+      color: #14110c; font-weight: 500;
+      border-bottom-right-radius: 5px;
+    }
+    .msg.them {
+      align-self: flex-start;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-bottom-left-radius: 5px;
+    }
+    .chat-compose {
+      position: fixed; bottom: calc(82px + var(--safe-bottom));
+      width: calc(100% - 24px); max-width: 416px;
+      left: 50%; transform: translateX(-50%);
+      background: rgba(20, 18, 24, 0.88);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 6px 6px 16px;
+      display: flex; gap: 8px; align-items: center;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+    }
+    .chat-compose input {
+      flex: 1; background: none; border: none; color: var(--text);
+      font-size: 14px; outline: none; font-family: inherit;
+    }
+
+    /* Floating Glass Pill Bottom Navigation */
+    .nav {
+      position: fixed; bottom: calc(12px + var(--safe-bottom));
+      left: 50%; transform: translateX(-50%);
+      width: calc(100% - 28px); max-width: 412px;
+      background: rgba(20, 18, 24, 0.84);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      padding: 8px 6px; z-index: 30;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
+    }
+    .nav button {
+      background: none; border: none; padding: 6px 4px; cursor: pointer;
+      font-family: inherit; font-size: 10px; font-weight: 600;
+      letter-spacing: 0.04em; color: #8c8691;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      position: relative; transition: color 0.2s ease;
+    }
+    .nav button.active { color: var(--gold); }
+    .nav button.active::after {
+      content: ''; width: 4px; height: 4px; border-radius: 999px;
+      background: var(--gold); box-shadow: 0 0 8px var(--gold);
+      position: absolute; bottom: -2px;
+    }
+    .nav .ico { font-size: 18px; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(8px);
+      display: flex; align-items: flex-end; justify-content: center; z-index: 50;
+    }
+    .sheet {
+      width: 100%; max-width: 440px;
+      background: #141218;
+      border: 1px solid var(--border);
+      border-radius: 28px 28px 0 0;
+      padding: 22px 20px calc(24px + var(--safe-bottom));
+      max-height: 88dvh; overflow-y: auto;
+    }
+    .sheet-title { font-size: 28px; margin-bottom: 4px; color: #fff; }
+    .sheet-sub { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+    .btn-row { display: flex; gap: 10px; margin-top: 12px; }
+
+    .toast {
+      position: fixed; top: calc(70px + var(--safe-top)); left: 50%; transform: translateX(-50%);
+      background: rgba(20, 18, 24, 0.94); border: 1px solid var(--border-gold);
+      color: var(--gold); padding: 10px 18px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; z-index: 60;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.5); backdrop-filter: blur(12px);
+    }
+    .empty { text-align: center; padding: 64px 24px; color: var(--muted); }
+    .empty h3 { font-size: 28px; color: #fff; margin-bottom: 8px; font-style: italic; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Auth Screen -->
+    <section id="auth-screen" class="auth-wrap animate-in">
+      <div style="text-align:center; margin-bottom:26px;">
+        <div class="auth-kicker">Private Dating Club</div>
+        <h1 class="serif brand" style="font-size:52px; line-height:1;">Vibe</h1>
+        <p style="font-size:13px; color:var(--muted); margin-top:8px;">Curated connections. Zero noise.</p>
+      </div>
+      <div class="auth-card">
+        <h2 class="serif" style="font-size:26px; margin-bottom:16px;" id="auth-title">Welcome Back</h2>
+        <div class="field">
+          <label>Email</label>
+          <input id="auth-email" type="email" placeholder="you@example.com" />
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input id="auth-password" type="password" placeholder="Min 6 characters" />
+        </div>
+        <div id="signup-extra" class="hidden">
+          <div class="field">
+            <label>First Name</label>
+            <input id="auth-name" type="text" placeholder="e.g. Aarav" />
+          </div>
+          <div class="field" style="display:flex; gap:10px;">
+            <div style="flex:1;">
+              <label>Age (18+)</label>
+              <input id="auth-age" type="number" min="18" max="99" placeholder="23" />
+            </div>
+            <div style="flex:1;">
+              <label>City</label>
+              <input id="auth-city" type="text" value="Ahmedabad" />
+            </div>
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="age-confirm" />
+            <span>I confirm I am <strong>18+</strong> and agree to the <a class="link" href="privacy.html" target="_blank">Privacy Policy &amp; Safety Terms</a>.</span>
+          </label>
+        </div>
+        <button class="btn btn-primary" id="auth-submit-btn">Enter Vibe</button>
+        <p style="text-align:center; font-size:13px; color:var(--muted); margin-top:16px;">
+          <span id="auth-toggle-text">New to Vibe?</span>
+          <span class="link" id="auth-toggle-btn">Request Access</span>
+        </p>
+      </div>
+    </section>
+
+    <!-- Main App Shell -->
+    <div id="app-shell" class="hidden" style="display:flex; flex-direction:column; min-height:100dvh;">
+      <header class="topbar">
+        <div class="brand-wrap">
+          <span class="brand serif">Vibe</span>
+          <span class="brand-dot"></span>
+        </div>
+        <div class="top-actions">
+          <span class="pill" id="city-pill">Ahmedabad</span>
+          <button class="upgrade-pill" onclick="openPaywall()">✦ Plans</button>
+        </div>
+      </header>
+
+      <main id="main-view"></main>
+
+      <nav class="nav">
+        <button data-tab="discover" class="active"><span class="ico">✦</span>Discover</button>
+        <button data-tab="likes"><span class="ico">♥</span>Sparks</button>
+        <button data-tab="matches"><span class="ico">💬</span>Chats</button>
+        <button data-tab="profile"><span class="ico">☺</span>Profile</button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Like / Spark Sheet -->
+  <div id="like-modal" class="modal-backdrop hidden">
+    <div class="sheet">
+      <h3 class="serif sheet-title" id="like-modal-title">Send a Spark</h3>
+      <p class="sheet-sub" id="like-modal-target"></p>
+      <div class="field">
+        <label>Your opening note</label>
+        <textarea id="like-comment" rows="3" placeholder="Say something worth replying to..."></textarea>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-rose" id="send-rose-btn">🌹 Send Rose (₹9 · 50% OFF)</button>
+        <button class="btn btn-primary" id="send-like-btn">Send Spark</button>
+      </div>
+      <button class="btn btn-secondary" style="margin-top:10px;" id="close-like-modal">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Paywall / Subscription Plans Sheet -->
+  <div id="paywall-modal" class="modal-backdrop hidden">
+    <div class="sheet">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+        <div>
+          <h3 class="serif sheet-title" style="color:var(--gold); font-style:italic;">Vibe Membership</h3>
+          <p class="sheet-sub" style="margin-bottom:10px;">Built to be more affordable than Hinge, Bumble &amp; Tinder</p>
+        </div>
+        <button class="glass-dot-btn" onclick="closePaywall()">✕</button>
+      </div>
+
+      <div class="founder-ribbon">
+        🔥 <strong>First Week Launch Offer:</strong> <strong>50% OFF</strong> on all plans! No free tier — serious &amp; verified members only.
+      </div>
+
+      <div class="plan-grid">
+        <div class="plan-card" data-plan="plus" onclick="selectPlan('plus')">
+          <span class="best-badge">50% OFF</span>
+          <div class="plan-top">
+            <span class="plan-name">Vibe Plus (Monthly)</span>
+            <span class="plan-price"><s style="font-size:12px;color:var(--muted);margin-right:4px;">₹99</s> ₹49 <span style="font-size:11px;font-weight:500;color:var(--muted);">/mo</span></span>
+          </div>
+          <div class="plan-sub">Unlimited Sparks · See who liked you · 1 Rose every week</div>
+        </div>
+
+        <div class="plan-card selected" data-plan="gold" onclick="selectPlan('gold')">
+          <span class="best-badge">Most Popular · 50% OFF</span>
+          <div class="plan-top">
+            <span class="plan-name">Vibe Gold (3 Months)</span>
+            <span class="plan-price"><s style="font-size:12px;color:var(--muted);margin-right:4px;">₹249</s> ₹124 <span style="font-size:11px;font-weight:500;color:var(--muted);">(~₹41/mo)</span></span>
+          </div>
+          <div class="plan-sub">Everything in Plus · 2 Profile Boosts/month · Priority Blue Tick review</div>
+        </div>
+
+        <div class="plan-card" data-plan="annual" onclick="selectPlan('annual')">
+          <span class="best-badge" style="background:linear-gradient(135deg,#d4af76,#a8793e);color:#14110c;">Best Value · 50% OFF</span>
+          <div class="plan-top">
+            <span class="plan-name">Vibe Annual (1 Year)</span>
+            <span class="plan-price"><s style="font-size:12px;color:var(--muted);margin-right:4px;">₹799</s> ₹399 <span style="font-size:11px;font-weight:500;color:var(--muted);">(~₹33/mo)</span></span>
+          </div>
+          <div class="plan-sub">All premium features · 3 Roses/month · Exclusive VIP badge</div>
+        </div>
+      </div>
+
+      <div class="section-eyebrow" style="margin-top:6px;">Pay-As-You-Go Add-Ons</div>
+      <div class="addon-grid">
+        <div class="addon-card" onclick="buyAddon('1 Rose', 9)">
+          <div class="addon-ico">🌹</div>
+          <div class="addon-title">1 Rose</div>
+          <div class="addon-price"><s style="font-size:10px;color:var(--muted);">₹19</s> ₹9</div>
+        </div>
+        <div class="addon-card" onclick="buyAddon('5 Roses Pack', 39)">
+          <div class="addon-ico">💐</div>
+          <div class="addon-title">5 Roses</div>
+          <div class="addon-price"><s style="font-size:10px;color:var(--muted);">₹79</s> ₹39</div>
+        </div>
+        <div class="addon-card" onclick="buyAddon('30-Min Boost', 14)">
+          <div class="addon-ico">⚡</div>
+          <div class="addon-title">Boost (30m)</div>
+          <div class="addon-price"><s style="font-size:10px;color:var(--muted);">₹29</s> ₹14</div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="checkout-btn" onclick="activateSelectedPlan()">Continue with Vibe Gold — ₹124 (50% OFF)</button>
+      <p style="text-align:center; font-size:11px; color:var(--muted); margin-top:10px; line-height:1.4;">
+        Payments are processed via Google Play Billing inside the Android app. Cancel anytime.
+      </p>
+    </div>
+  </div>
+
+  <!-- Report / Block Sheet -->
+  <div id="report-modal" class="modal-backdrop hidden">
+    <div class="sheet">
+      <h3 class="serif sheet-title">Safety &amp; Moderation</h3>
+      <p class="sheet-sub">Help keep Vibe respectful. Blocked users cannot see or message you.</p>
+      <div class="field">
+        <label>Reason</label>
+        <select id="report-reason">
+          <option value="Harassment or abusive behavior">Harassment or abusive behavior</option>
+          <option value="Fake profile or scam">Fake profile or scam</option>
+          <option value="Inappropriate content">Inappropriate content</option>
+          <option value="Underage user">Underage user</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="close-report-modal">Cancel</button>
+        <button class="btn btn-danger" id="submit-report-btn">Report &amp; Block</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    // =====================================================
+    // 1. SUPABASE CONFIGURATION (Live Connected)
+    // =====================================================
+    const SUPABASE_URL = 'https://smsjyflnmqohflseetah.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_IqtkN_6VwsA8k_plNO7eXg_6-hMFY_4';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const PLAN_META = {
+      plus:   { name: 'Vibe Plus',   price: '₹49/mo (50% OFF)',  cta: 'Continue with Vibe Plus — ₹49/mo (50% OFF)' },
+      gold:   { name: 'Vibe Gold',   price: '₹124 (50% OFF)',    cta: 'Continue with Vibe Gold — ₹124 (50% OFF)' },
+      annual: { name: 'Vibe Annual', price: '₹399/yr (50% OFF)', cta: 'Continue with Vibe Annual — ₹399/yr (50% OFF)' }
+    };
+
+    let state = {
+      user: null,
+      myProfile: null,
+      tab: 'discover',
+      discoverQueue: [],
+      discoverIndex: 0,
+      incomingLikes: [],
+      matches: [],
+      activeMatch: null,
+      messages: [],
+      blockedIds: new Set(JSON.parse(localStorage.getItem('vibe_blocked') || '[]')),
+      pendingLikeTarget: null,
+      reportTargetId: null,
+      chatSub: null,
+      isSignup: false,
+      selectedPlan: 'gold',
+      activePlan: localStorage.getItem('vibe_plan') || 'none'
+    };
+
+    const $ = (id) => document.getElementById(id);
+    function toast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    // =====================================================
+    // 2. AUTHENTICATION
+    // =====================================================
+    $('auth-toggle-btn').onclick = () => {
+      state.isSignup = !state.isSignup;
+      $('auth-title').textContent = state.isSignup ? 'Join the Club' : 'Welcome Back';
+      $('auth-toggle-text').textContent = state.isSignup ? 'Already a member?' : 'New to Vibe?';
+      $('auth-toggle-btn').textContent = state.isSignup ? 'Sign in' : 'Request Access';
+      $('signup-extra').classList.toggle('hidden', !state.isSignup);
+    };
+
+    $('auth-submit-btn').onclick = async () => {
+      const email = $('auth-email').value.trim();
+      const password = $('auth-password').value;
+      if (!email || password.length < 6) return toast('Enter a valid email & 6+ char password');
+
+      if (state.isSignup) {
+        const name = $('auth-name').value.trim();
+        const age = parseInt($('auth-age').value, 10);
+        const city = $('auth-city').value.trim() || 'Ahmedabad';
+        if (!name || !age || age < 18) return toast('You must be 18+ to join Vibe');
+        if (!$('age-confirm').checked) return toast('Confirm 18+ and accept terms');
+
+        const { data, error } = await sb.auth.signUp({ email, password });
+        if (error) return toast(error.message);
+
+        if (data.user) {
+          await sb.from('profiles').upsert({
+            id: data.user.id, name, age, city,
+            bio: '',
+            prompts: [{ question: 'My ideal first vibe', answer: 'Cold coffee, honest talk, and a slow night drive.' }],
+            is_verified: false,
+            verification_status: 'unverified'
+          });
+        }
+        toast('Welcome to Vibe!');
+        state.user = data.user;
+      } else {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) return toast(error.message);
+        state.user = data.user;
+      }
+      await loadAllData();
+      enterApp();
+    };
+
+    async function init() {
+      const { data } = await sb.auth.getSession();
+      if (data.session?.user) {
+        state.user = data.session.user;
+        await loadAllData();
+        enterApp();
+      }
+    }
+
+    function enterApp() {
+      $('auth-screen').classList.add('hidden');
+      $('app-shell').classList.remove('hidden');
+      $('city-pill').textContent = state.myProfile?.city || 'Ahmedabad';
+      render();
+    }
+
+    // =====================================================
+    // 3. PAYWALL / MEMBERSHIP LOGIC
+    // =====================================================
+    window.openPaywall = () => {
+      $('paywall-modal').classList.remove('hidden');
+      selectPlan(state.selectedPlan || 'gold');
+    };
+    window.closePaywall = () => $('paywall-modal').classList.add('hidden');
+
+    window.selectPlan = (planKey) => {
+      state.selectedPlan = planKey;
+      document.querySelectorAll('.plan-card').forEach(el => {
+        el.classList.toggle('selected', el.dataset.plan === planKey);
+      });
+      $('checkout-btn').textContent = PLAN_META[planKey].cta;
+    };
+
+    window.activateSelectedPlan = () => {
+      const plan = PLAN_META[state.selectedPlan];
+      state.activePlan = state.selectedPlan;
+      localStorage.setItem('vibe_plan', state.activePlan);
+      closePaywall();
+      toast(`${plan.name} selected! Google Play Billing connects on launch.`);
+      if (state.tab === 'profile') renderProfile($('main-view'));
+    };
+
+    window.buyAddon = (label, price) => {
+      toast(`${label} (₹${price}) — connects via Google Play Billing.`);
+    };
+
+    // =====================================================
+    // 4. DATA FETCHING
+    // =====================================================
+    async function loadAllData() {
+      if (!state.user) return;
+      const uid = state.user.id;
+
+      const { data: me } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle();
+      state.myProfile = me || {
+        id: uid, name: 'You', age: 23, city: 'Ahmedabad',
+        job_title: '', bio: '', photos: [], prompts: [],
+        is_verified: false, verification_status: 'unverified'
+      };
+
+      const { data: others } = await sb.from('profiles').select('*').neq('id', uid).limit(30);
+      state.discoverQueue = (others || []).filter(p => !state.blockedIds.has(p.id));
+
+      const { data: likes } = await sb
+        .from('likes')
+        .select('*, from_profile:profiles!likes_from_user_id_fkey(*)')
+        .eq('to_user_id', uid)
+        .eq('status', 'pending');
+      state.incomingLikes = (likes || []).filter(l => !state.blockedIds.has(l.from_user_id));
+
+      const { data: matches } = await sb
+        .from('matches')
+        .select('*')
+        .or(`user_1_id.eq.${uid},user_2_id.eq.${uid}`);
+      const enriched = [];
+      for (const m of (matches || [])) {
+        const otherId = m.user_1_id === uid ? m.user_2_id : m.user_1_id;
+        if (state.blockedIds.has(otherId)) continue;
+        const { data: p } = await sb.from('profiles').select('*').eq('id', otherId).maybeSingle();
+        if (p) enriched.push({ ...m, other: p });
+      }
+      state.matches = enriched;
+    }
+
+    // =====================================================
+    // 5. NAVIGATION & RENDERING
+    // =====================================================
+    document.querySelectorAll('.nav button').forEach(btn => {
+      btn.onclick = () => {
+        if (state.chatSub) { state.chatSub.unsubscribe(); state.chatSub = null; }
+        state.activeMatch = null;
+        state.tab = btn.dataset.tab;
+        document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        render();
+      };
+    });
+
+    function render() {
+      const main = $('main-view');
+      if (state.activeMatch) return renderChat(main);
+      if (state.tab === 'discover') return renderDiscover(main);
+      if (state.tab === 'likes') return renderLikes(main);
+      if (state.tab === 'matches') return renderMatches(main);
+      if (state.tab === 'profile') return renderProfile(main);
+    }
+
+    function verifiedBadge(p) {
+      return p?.is_verified ? `<span class="verified-badge" title="Verified">✓</span>` : '';
+    }
+
+    function renderDiscover(main) {
+      const p = state.discoverQueue[state.discoverIndex];
+      if (!p) {
+        main.innerHTML = `<div class="empty animate-in"><h3>You’re all caught up</h3><p style="font-size:14px;">New curated profiles arrive daily in ${escapeHtml(state.myProfile?.city || 'your city')}.</p></div>`;
+        return;
+      }
+      const photo = (p.photos && p.photos[0]) || 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=900&q=80';
+      const bioHtml = p.bio ? `
+        <div class="bio-card">
+          <div class="section-eyebrow">About</div>
+          <div>${escapeHtml(p.bio)}</div>
+        </div>` : '';
+
+      const prompts = (p.prompts && p.prompts.length ? p.prompts : [{ question: 'My ideal first vibe', answer: 'Good coffee and unhurried conversation.' }])
+        .map(pr => `
+          <div class="prompt-card">
+            <div class="prompt-q">${escapeHtml(pr.question)}</div>
+            <div class="prompt-a">“${escapeHtml(pr.answer)}”</div>
+            <button class="spark-fab prompt-like" onclick="openLikeModal('${p.id}', '${escapeAttr(p.name)}', 'prompt', '${escapeAttr(pr.question)}')">✦</button>
+          </div>
+        `).join('');
+
+      main.innerHTML = `
+        <div class="profile-card animate-in">
+          <div class="hero-photo">
+            <img src="${photo}" alt="${escapeAttr(p.name)}" />
+            <div class="hero-scrim">
+              <div class="hero-top">
+                <span class="vibe-match-pill">✦ Curated Vibe</span>
+                <button class="glass-dot-btn" onclick="openReportModal('${p.id}')" title="Report / Block">•••</button>
+              </div>
+              <div class="hero-bottom">
+                <div>
+                  <h2 class="hero-name serif">${escapeHtml(p.name)}, ${p.age} ${verifiedBadge(p)}</h2>
+                  <div class="hero-meta">${escapeHtml(p.job_title || 'Member')} · ${escapeHtml(p.city || 'Ahmedabad')}</div>
+                  <div class="hero-chips">
+                    <span class="chip">Coffee &amp; Drives</span>
+                    <span class="chip">Real Talks</span>
+                  </div>
+                </div>
+                <button class="spark-fab" onclick="openLikeModal('${p.id}', '${escapeAttr(p.name)}', 'photo', 'Photo')" title="Send Spark">✦</button>
+              </div>
+            </div>
+          </div>
+
+          ${bioHtml}
+          ${prompts}
+
+          <div class="action-dock">
+            <button class="dock-btn" onclick="skipProfile()" title="Pass">✕</button>
+            <button class="dock-btn rose" onclick="openLikeModal('${p.id}', '${escapeAttr(p.name)}', 'photo', 'Photo')" title="Send Rose">🌹</button>
+            <button class="dock-btn gold" onclick="openLikeModal('${p.id}', '${escapeAttr(p.name)}', 'photo', 'Photo')" title="Send Spark">♥</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function skipProfile() { state.discoverIndex++; render(); }
+
+    function renderLikes(main) {
+      if (!state.incomingLikes.length) {
+        main.innerHTML = `<div class="empty animate-in"><h3>No sparks yet</h3><p style="font-size:14px;">When someone sends you a spark or rose, they’ll appear here.</p></div>`;
+        return;
+      }
+      main.innerHTML = `<h2 class="serif" style="font-size:30px; margin-bottom:16px;">Incoming Sparks</h2>` +
+        state.incomingLikes.map(l => {
+          const p = l.from_profile || { name: 'Someone', age: 23 };
+          const img = p.photos?.[0] || 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=200&q=80';
+          return `
+            <div class="list-card animate-in">
+              <img class="avatar" src="${img}" alt="" />
+              <div class="list-body">
+                <div class="list-title">${escapeHtml(p.name)}, ${p.age} ${verifiedBadge(p)} ${l.is_rose ? '<span class="rose-badge">🌹 Rose</span>' : ''}</div>
+                <div class="list-sub">${escapeHtml(l.comment || 'Sparked your ' + (l.target_type || 'profile'))}</div>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="acceptLike('${l.from_user_id}', '${escapeAttr(p.name)}')">Match</button>
+            </div>
+          `;
+        }).join('');
+    }
+
+    function renderMatches(main) {
+      if (!state.matches.length) {
+        main.innerHTML = `<div class="empty animate-in"><h3>No chats yet</h3><p style="font-size:14px;">Send a thoughtful note on a prompt to spark a conversation.</p></div>`;
+        return;
+      }
+      main.innerHTML = `<h2 class="serif" style="font-size:30px; margin-bottom:16px;">Your Chats</h2>` +
+        state.matches.map((m, idx) => {
+          const p = m.other;
+          const img = p.photos?.[0] || 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=200&q=80';
+          return `
+            <div class="list-card animate-in" style="cursor:pointer;" onclick="openChat(${idx})">
+              <img class="avatar" src="${img}" alt="" />
+              <div class="list-body">
+                <div class="list-title">${escapeHtml(p.name)}, ${p.age} ${verifiedBadge(p)}</div>
+                <div class="list-sub">Tap to continue conversation</div>
+              </div>
+              <button class="glass-dot-btn" style="width:34px;height:34px;" onclick="event.stopPropagation(); openReportModal('${p.id}')">•••</button>
+            </div>
+          `;
+        }).join('');
+    }
+
+    async function openChat(idx) {
+      const m = state.matches[idx];
+      state.activeMatch = m;
+      state.messages = [];
+      const { data } = await sb.from('messages').select('*').eq('match_id', m.id).order('created_at', { ascending: true });
+      state.messages = data || [];
+      state.chatSub = sb.channel(`chat:${m.id}`)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `match_id=eq.${m.id}` },
+          (payload) => { state.messages.push(payload.new); renderChat($('main-view')); })
+        .subscribe();
+      render();
+    }
+
+    function renderChat(main) {
+      const m = state.activeMatch;
+      const uid = state.user.id;
+      const msgs = state.messages.length
+        ? state.messages.map(msg => `<div class="msg ${msg.sender_id === uid ? 'me' : 'them'}">${escapeHtml(msg.text)}</div>`).join('')
+        : `<p style="text-align:center; color:var(--muted); font-size:13px; margin-top:28px;">You and ${escapeHtml(m.other.name)} matched. Break the ice.</p>`;
+      main.innerHTML = `
+        <div class="chat-header">
+          <button class="glass-dot-btn" onclick="closeChat()">←</button>
+          <strong class="serif" style="font-size:24px; flex:1; color:#fff;">${escapeHtml(m.other.name)} ${verifiedBadge(m.other)}</strong>
+          <button class="btn btn-secondary btn-sm" onclick="openReportModal('${m.other.id}')">Safety</button>
+        </div>
+        <div class="chat-log animate-in">${msgs}</div>
+        <div class="chat-compose">
+          <input id="chat-input" type="text" placeholder="Write a message..." onkeydown="if(event.key==='Enter') sendMsg()" />
+          <button class="btn btn-primary btn-sm" style="border-radius:999px;" onclick="sendMsg()">Send</button>
+        </div>
+      `;
+    }
+
+    function closeChat() {
+      if (state.chatSub) { state.chatSub.unsubscribe(); state.chatSub = null; }
+      state.activeMatch = null;
+      render();
+    }
+
+    async function sendMsg() {
+      const input = $('chat-input');
+      const text = input.value.trim();
+      if (!text || !state.activeMatch) return;
+      input.value = '';
+      await sb.from('messages').insert({ match_id: state.activeMatch.id, sender_id: state.user.id, text });
+    }
+
+    // =====================================================
+    // 6. PROFILE (Membership + Photo + Bio + Verification)
+    // =====================================================
+    function renderProfile(main) {
+      const me = state.myProfile || {};
+      const pr = me.prompts?.[0] || { question: 'My ideal first vibe', answer: '' };
+      const photoUrl = me.photos?.[0] || 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=300&q=80';
+      const activePlanInfo = PLAN_META[state.activePlan] || { name: 'No Active Plan', price: '50% OFF First Week' };
+
+      let verifyChip = `<span class="status-chip unverified">Unverified</span>`;
+      if (me.is_verified) verifyChip = `<span class="status-chip">✓ Verified</span>`;
+      else if (me.verification_status === 'pending') verifyChip = `<span class="status-chip pending">⏳ Under Review</span>`;
+
+      main.innerHTML = `
+        <div class="animate-in">
+          <h2 class="serif" style="font-size:30px; margin-bottom:14px;">Your Profile ${verifiedBadge(me)}</h2>
+
+          <div class="membership-banner">
+            <div>
+              <div class="section-eyebrow" style="margin-bottom:3px;">Current Plan</div>
+              <div style="font-weight:700; font-size:16px; color:#fff;">${activePlanInfo.name} <span style="color:var(--gold);font-size:13px;">(${activePlanInfo.price})</span></div>
+              <div style="font-size:11px; color:var(--muted); margin-top:2px;">First Week: 50% OFF · Plans from ₹49/mo · Roses ₹9</div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openPaywall()">Upgrade</button>
+          </div>
+
+          <div class="photo-upload-card">
+            <img class="profile-preview-img" id="pf-preview-img" src="${escapeAttr(photoUrl)}" alt="Profile" />
+            <div style="flex:1;">
+              <div style="font-weight:600; font-size:15px; margin-bottom:4px; color:#fff;">Profile Photo</div>
+              <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">Upload directly from gallery or camera</div>
+              <input type="file" id="pf-file-input" accept="image/*" class="hidden" onchange="uploadProfilePhoto(this)" />
+              <button class="btn btn-secondary btn-sm" id="pf-upload-btn" onclick="document.getElementById('pf-file-input').click()">Choose Photo</button>
+            </div>
+          </div>
+
+          <div class="verify-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <strong style="font-size:15px; color:#fff;">Identity Verification</strong>
+              ${verifyChip}
+            </div>
+            <p style="font-size:12px; color:var(--muted); margin-bottom:12px; line-height:1.5;">
+              Submit a quick selfie to unlock the blue verified badge on your profile card.
+            </p>
+            <input type="file" id="verify-file-input" accept="image/*" capture="user" class="hidden" onchange="uploadVerificationSelfie(this)" />
+            <button class="btn btn-primary btn-sm" id="verify-btn" onclick="document.getElementById('verify-file-input').click()">
+              ${me.is_verified ? 'Update Selfie' : (me.verification_status === 'pending' ? 'Re-submit Selfie' : 'Verify with Selfie')}
+            </button>
+          </div>
+
+          <div class="field"><label>Name</label><input id="pf-name" value="${escapeAttr(me.name || '')}" /></div>
+          <div class="field"><label>Role / Profession</label><input id="pf-job" value="${escapeAttr(me.job_title || '')}" placeholder="e.g. Designer" /></div>
+          <div class="field"><label>City</label><input id="pf-city" value="${escapeAttr(me.city || 'Ahmedabad')}" /></div>
+          <div class="field"><label>About Me / Bio</label><textarea id="pf-bio" rows="3" placeholder="Tell people what makes you you...">${escapeHtml(me.bio || '')}</textarea></div>
+          <div class="field"><label>Prompt: ${escapeHtml(pr.question)}</label><textarea id="pf-prompt" rows="2">${escapeHtml(pr.answer)}</textarea></div>
+          <button class="btn btn-primary" onclick="saveProfile()">Save Changes</button>
+
+          <div style="margin-top:20px; display:flex; flex-direction:column; gap:10px;">
+            <a class="btn btn-secondary" style="text-align:center; text-decoration:none;" href="privacy.html" target="_blank">Privacy Policy &amp; Safety</a>
+            <button class="btn btn-secondary" onclick="signOut()">Sign Out</button>
+            <button class="btn btn-danger" onclick="deleteAccount()">Delete Account</button>
+          </div>
+        </div>
+      `;
+    }
+
+    window.uploadProfilePhoto = async (input) => {
+      const file = input.files?.[0];
+      if (!file) return;
+      const btn = $('pf-upload-btn');
+      btn.disabled = true; btn.textContent = 'Uploading...';
+      try {
+        const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+        const filePath = `${state.user.id}/avatar-${Date.now()}.${ext}`;
+        const { error: upErr } = await sb.storage.from('profile-photos').upload(filePath, file, { upsert: true });
+        if (upErr) throw upErr;
+        const { data: pub } = sb.storage.from('profile-photos').getPublicUrl(filePath);
+        const publicUrl = pub.publicUrl;
+        const { error: dbErr } = await sb.from('profiles').update({ photos: [publicUrl] }).eq('id', state.user.id);
+        if (dbErr) throw dbErr;
+        state.myProfile.photos = [publicUrl];
+        $('pf-preview-img').src = publicUrl;
+        toast('Photo updated!');
+      } catch (err) {
+        toast('Upload failed: ' + (err.message || err));
+      } finally {
+        btn.disabled = false; btn.textContent = 'Choose Photo'; input.value = '';
+      }
+    };
+
+    window.uploadVerificationSelfie = async (input) => {
+      const file = input.files?.[0];
+      if (!file) return;
+      const btn = $('verify-btn');
+      btn.disabled = true; btn.textContent = 'Submitting...';
+      try {
+        const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+        const filePath = `verifications/${state.user.id}/selfie-${Date.now()}.${ext}`;
+        const { error: upErr } = await sb.storage.from('profile-photos').upload(filePath, file, { upsert: true });
+        if (upErr) throw upErr;
+        const { data: pub } = sb.storage.from('profile-photos').getPublicUrl(filePath);
+        const selfieUrl = pub.publicUrl;
+        const { error: dbErr } = await sb.from('profiles').update({
+          selfie_url: selfieUrl, verification_status: 'pending'
+        }).eq('id', state.user.id);
+        if (dbErr) throw dbErr;
+        state.myProfile.selfie_url = selfieUrl;
+        state.myProfile.verification_status = 'pending';
+        toast('Selfie submitted for review!');
+        renderProfile($('main-view'));
+      } catch (err) {
+        toast('Selfie upload failed: ' + (err.message || err));
+        btn.disabled = false; btn.textContent = 'Verify with Selfie';
+      } finally {
+        input.value = '';
+      }
+    };
+
+    async function saveProfile() {
+      const updated = {
+        name: $('pf-name').value.trim(),
+        job_title: $('pf-job').value.trim(),
+        city: $('pf-city').value.trim() || 'Ahmedabad',
+        bio: $('pf-bio').value.trim(),
+        prompts: [{ question: 'My ideal first vibe', answer: $('pf-prompt').value.trim() }]
+      };
+      state.myProfile = { ...state.myProfile, ...updated };
+      $('city-pill').textContent = updated.city;
+      const { error } = await sb.from('profiles').update(updated).eq('id', state.user.id);
+      if (error) return toast(error.message);
+      toast('Profile saved!');
+    }
+
+    // =====================================================
+    // 7. LIKES, REPORT/BLOCK & ACCOUNT DELETION
+    // =====================================================
+    window.openLikeModal = (toUserId, name, targetType, targetContent) => {
+      state.pendingLikeTarget = { toUserId, name, targetType, targetContent };
+      $('like-modal-title').textContent = `Spark with ${name}`;
+      $('like-modal-target').textContent = `${targetType === 'photo' ? 'Photo' : targetContent}`;
+      $('like-comment').value = '';
+      $('like-modal').classList.remove('hidden');
+    };
+    $('close-like-modal').onclick = () => $('like-modal').classList.add('hidden');
+
+    async function submitLike(isRose) {
+      const t = state.pendingLikeTarget;
+      const comment = $('like-comment').value.trim();
+      $('like-modal').classList.add('hidden');
+      const { error } = await sb.from('likes').insert({
+        from_user_id: state.user.id, to_user_id: t.toUserId,
+        target_type: t.targetType, target_content: t.targetContent,
+        comment, is_rose: isRose
+      });
+      if (error && !error.message.includes('duplicate')) return toast(error.message);
+      toast(isRose ? `Rose sent to ${t.name}!` : `Spark sent to ${t.name}!`);
+      state.discoverIndex++;
+      render();
+    }
+    $('send-like-btn').onclick = () => submitLike(false);
+    $('send-rose-btn').onclick = () => submitLike(true);
+
+    window.acceptLike = async (fromUserId, name) => {
+      await sb.from('likes').insert({
+        from_user_id: state.user.id, to_user_id: fromUserId,
+        target_type: 'prompt', target_content: 'Matched back', status: 'pending'
+      });
+      await loadAllData();
+      toast(`It's a match with ${name}!`);
+      render();
+    };
+
+    window.openReportModal = (targetId) => {
+      state.reportTargetId = targetId;
+      $('report-modal').classList.remove('hidden');
+    };
+    $('close-report-modal').onclick = () => $('report-modal').classList.add('hidden');
+    $('submit-report-btn').onclick = async () => {
+      const id = state.reportTargetId;
+      const reason = $('report-reason').value;
+      $('report-modal').classList.add('hidden');
+      state.blockedIds.add(id);
+      localStorage.setItem('vibe_blocked', JSON.stringify([...state.blockedIds]));
+      if (id) await sb.from('reports').insert({ reporter_id: state.user.id, reported_user_id: id, reason });
+      state.discoverQueue = state.discoverQueue.filter(p => p.id !== id);
+      state.matches = state.matches.filter(m => m.other.id !== id);
+      if (state.activeMatch?.other.id === id) state.activeMatch = null;
+      toast('User reported and blocked.');
+      render();
+    };
+
+    async function signOut() {
+      await sb.auth.signOut();
+      location.reload();
+    }
+
+    async function deleteAccount() {
+      if (!confirm('Permanently delete your Vibe account and all profile data?')) return;
+      await sb.from('profiles').delete().eq('id', state.user.id);
+      await sb.auth.signOut();
+      localStorage.clear();
+      toast('Account deleted.');
+      setTimeout(() => location.reload(), 800);
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function escapeAttr(s) { return escapeHtml(s).replace(/"/g, '&quot;'); }
+
+    init();
+  </script>
+</body>
+</html>
